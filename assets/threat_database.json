@@ -1,0 +1,252 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2026-01-16T10:00:00Z",
+  "domains": {
+    "clubvegaming.com": {
+      "status": "dangerous",
+      "threats": ["phishing", "scam"],
+      "confidence": 0.95,
+      "lastUpdated": "2026-01-16T10:00:00Z",
+      "description": "Known phishing site targeting gaming users with fake promotions"
+    },
+    "free-money-now.tk": {
+      "status": "dangerous",
+      "threats": ["scam", "fakePromotion"],
+      "confidence": 0.90,
+      "lastUpdated": "2026-01-16T09:30:00Z",
+      "description": "Fake money-making scheme website"
+    },
+    "win-prize-today.ml": {
+      "status": "dangerous",
+      "threats": ["scam", "fakePromotion"],
+      "confidence": 0.88,
+      "lastUpdated": "2026-01-16T09:15:00Z",
+      "description": "Fraudulent prize claiming website"
+    },
+    "secure-paypal-verify.com": {
+      "status": "dangerous",
+      "threats": ["phishing"],
+      "confidence": 0.92,
+      "lastUpdated": "2026-01-16T08:45:00Z",
+      "description": "PayPal phishing site attempting to steal credentials"
+    },
+    "amazon-security-update.net": {
+      "status": "dangerous",
+      "threats": ["phishing"],
+      "confidence": 0.89,
+      "lastUpdated": "2026-01-16T08:30:00Z",
+      "description": "Fake Amazon security update phishing site"
+    },
+    "microsoft-account-suspended.org": {
+      "status": "dangerous",
+      "threats": ["phishing"],
+      "confidence": 0.91,
+      "lastUpdated": "2026-01-16T08:00:00Z",
+      "description": "Microsoft account phishing scam"
+    },
+    "click-here-urgent.info": {
+      "status": "warning",
+      "threats": ["suspiciousDomain"],
+      "confidence": 0.75,
+      "lastUpdated": "2026-01-16T07:30:00Z",
+      "description": "Suspicious domain with urgent call-to-action patterns"
+    },
+    "limited-time-offer.biz": {
+      "status": "warning",
+      "threats": ["suspiciousDomain", "fakePromotion"],
+      "confidence": 0.70,
+      "lastUpdated": "2026-01-16T07:00:00Z",
+      "description": "Potentially fraudulent promotional website"
+    },
+    "download-now-free.co": {
+      "status": "warning",
+      "threats": ["suspiciousDomain", "malware"],
+      "confidence": 0.78,
+      "lastUpdated": "2026-01-16T06:45:00Z",
+      "description": "Suspicious download site with potential malware"
+    },
+    "verify-account-now.net": {
+      "status": "dangerous",
+      "threats": ["phishing"],
+      "confidence": 0.87,
+      "lastUpdated": "2026-01-16T06:30:00Z",
+      "description": "Generic account verification phishing site"
+    }
+  },
+  "patterns": {
+    "free.*money|win.*prize": {
+      "status": "warning",
+      "threats": ["suspiciousDomain", "fakePromotion"],
+      "confidence": 0.65,
+      "lastUpdated": "2026-01-16T10:00:00Z",
+      "description": "Common pattern in fake money-making and prize scams"
+    },
+    "paypal.*verify|paypal.*security": {
+      "status": "dangerous",
+      "threats": ["phishing"],
+      "confidence": 0.85,
+      "lastUpdated": "2026-01-16T10:00:00Z",
+      "description": "PayPal phishing pattern"
+    },
+    "amazon.*security|amazon.*suspended": {
+      "status": "dangerous",
+      "threats": ["phishing"],
+      "confidence": 0.83,
+      "lastUpdated": "2026-01-16T10:00:00Z",
+      "description": "Amazon phishing pattern"
+    },
+    "microsoft.*login.*required|microsoft.*account.*suspended": {
+      "status": "dangerous",
+      "threats": ["phishing"],
+      "confidence": 0.82,
+      "lastUpdated": "2026-01-16T10:00:00Z",
+      "description": "Microsoft account phishing pattern"
+    },
+    "google.*account.*suspended|google.*verify.*account": {
+      "status": "dangerous",
+      "threats": ["phishing"],
+      "confidence": 0.80,
+      "lastUpdated": "2026-01-16T10:00:00Z",
+      "description": "Google account phishing pattern"
+    },
+    "click.*here.*urgent|urgent.*action.*required": {
+      "status": "warning",
+      "threats": ["suspiciousDomain"],
+      "confidence": 0.60,
+      "lastUpdated": "2026-01-16T10:00:00Z",
+      "description": "Urgent action scam pattern"
+    },
+    "limited.*time.*offer|act.*now.*expires": {
+      "status": "warning",
+      "threats": ["suspiciousDomain", "fakePromotion"],
+      "confidence": 0.58,
+      "lastUpdated": "2026-01-16T10:00:00Z",
+      "description": "Limited time offer scam pattern"
+    },
+    "congratulations.*winner|you.*have.*won": {
+      "status": "warning",
+      "threats": ["scam", "fakePromotion"],
+      "confidence": 0.70,
+      "lastUpdated": "2026-01-16T10:00:00Z",
+      "description": "Fake winner notification pattern"
+    },
+    "download.*now.*free|free.*download.*here": {
+      "status": "warning",
+      "threats": ["suspiciousDomain", "malware"],
+      "confidence": 0.62,
+      "lastUpdated": "2026-01-16T10:00:00Z",
+      "description": "Suspicious free download pattern"
+    },
+    "update.*payment.*method|payment.*failed.*update": {
+      "status": "dangerous",
+      "threats": ["phishing"],
+      "confidence": 0.78,
+      "lastUpdated": "2026-01-16T10:00:00Z",
+      "description": "Payment update phishing pattern"
+    }
+  },
+  "tlds": {
+    ".tk": {
+      "risk": "high",
+      "reason": "commonly_abused",
+      "riskScore": 0.7,
+      "description": "Tokelau domain frequently used for malicious purposes"
+    },
+    ".ml": {
+      "risk": "high", 
+      "reason": "commonly_abused",
+      "riskScore": 0.7,
+      "description": "Mali domain frequently used for malicious purposes"
+    },
+    ".ga": {
+      "risk": "high",
+      "reason": "commonly_abused", 
+      "riskScore": 0.65,
+      "description": "Gabon domain frequently used for malicious purposes"
+    },
+    ".cf": {
+      "risk": "high",
+      "reason": "commonly_abused",
+      "riskScore": 0.65,
+      "description": "Central African Republic domain frequently used for malicious purposes"
+    },
+    ".pw": {
+      "risk": "medium",
+      "reason": "suspicious_activity",
+      "riskScore": 0.5,
+      "description": "Palau domain with elevated suspicious activity"
+    },
+    ".top": {
+      "risk": "medium",
+      "reason": "suspicious_activity",
+      "riskScore": 0.45,
+      "description": "Generic TLD with elevated suspicious activity"
+    },
+    ".click": {
+      "risk": "medium",
+      "reason": "suspicious_activity",
+      "riskScore": 0.4,
+      "description": "Generic TLD often used in clickbait and scams"
+    },
+    ".download": {
+      "risk": "medium",
+      "reason": "malware_distribution",
+      "riskScore": 0.5,
+      "description": "Generic TLD often used for malware distribution"
+    }
+  },
+  "urlShorteners": {
+    "bit.ly": {
+      "risk": "medium",
+      "reason": "link_obfuscation",
+      "riskScore": 0.3,
+      "description": "URL shortener that can hide malicious destinations"
+    },
+    "tinyurl.com": {
+      "risk": "medium", 
+      "reason": "link_obfuscation",
+      "riskScore": 0.3,
+      "description": "URL shortener that can hide malicious destinations"
+    },
+    "t.co": {
+      "risk": "low",
+      "reason": "twitter_official",
+      "riskScore": 0.1,
+      "description": "Twitter's official URL shortener"
+    },
+    "goo.gl": {
+      "risk": "low",
+      "reason": "google_official",
+      "riskScore": 0.1,
+      "description": "Google's URL shortener (deprecated but still active)"
+    },
+    "short.link": {
+      "risk": "medium",
+      "reason": "link_obfuscation", 
+      "riskScore": 0.35,
+      "description": "Generic URL shortener with potential for abuse"
+    }
+  },
+  "suspiciousKeywords": [
+    "free-money",
+    "win-prize", 
+    "click-here",
+    "urgent",
+    "limited-time",
+    "congratulations",
+    "winner",
+    "claim-now",
+    "verify-account",
+    "update-payment",
+    "suspended-account",
+    "security-alert",
+    "act-now",
+    "expires-soon",
+    "last-chance",
+    "exclusive-offer",
+    "guaranteed-winner",
+    "no-cost",
+    "risk-free",
+    "instant-access"
+  ]
+}

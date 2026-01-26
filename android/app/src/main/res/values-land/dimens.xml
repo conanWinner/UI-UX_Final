@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Landscape-specific dimensions -->
+    
+    <!-- Popup Dimensions for Landscape -->
+    <dimen name="popup_min_width">400dp</dimen>
+    <dimen name="popup_max_width">600dp</dimen>
+    <dimen name="popup_max_height">400dp</dimen>
+    
+    <!-- Reduced vertical spacing in landscape -->
+    <dimen name="spacing_md">10dp</dimen>
+    <dimen name="spacing_lg">14dp</dimen>
+    <dimen name="spacing_xl">18dp</dimen>
+    <dimen name="spacing_xxl">20dp</dimen>
+    <dimen name="spacing_xxxl">24dp</dimen>
+
+    <!-- Reduced RecyclerView height for landscape -->
+    <dimen name="recycler_max_height">200dp</dimen>
+    
+    <!-- Compact list items for landscape -->
+    <dimen name="list_item_min_height">64dp</dimen>
+    <dimen name="list_item_padding">10dp</dimen>
+    
+    <!-- Reduced analysis section margins -->
+    <dimen name="analysis_section_margin">8dp</dimen>
+    <dimen name="url_section_margin">16dp</dimen>
+    <dimen name="recommendations_margin_top">16dp</dimen>
+</resources>

@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:background="@drawable/item_background_modern"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:elevation="2dp">
+
+    <!-- Header Row: Status + URL -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="8dp">
+
+        <!-- Status Badge -->
+        <LinearLayout
+            android:id="@+id/layout_status_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/status_badge_safe"
+            android:orientation="horizontal"
+            android:padding="6dp"
+            android:layout_marginEnd="12dp"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tv_item_icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="✅"
+                android:textSize="14sp"
+                android:layout_marginEnd="4dp" />
+
+            <TextView
+                android:id="@+id/tv_item_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="AN TOÀN"
+                android:textColor="#2E7D32"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+
+        <!-- Index Number -->
+        <TextView
+            android:id="@+id/tv_item_index"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/index_circle"
+            android:text="1"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:minWidth="24dp"
+            android:minHeight="24dp"
+            android:layout_marginEnd="8dp" />
+
+    </LinearLayout>
+
+    <!-- URL -->
+    <TextView
+        android:id="@+id/tv_item_url"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="https://example.com/some/long/url/path"
+        android:textColor="#00BFA5"
+        android:textSize="14sp"
+        android:fontFamily="monospace"
+        android:layout_marginBottom="8dp"
+        android:maxLines="2"
+        android:ellipsize="middle" />
+
+    <!-- Context (if available) -->
+    <TextView
+        android:id="@+id/tv_item_context"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="📝 Ngữ cảnh: Trang đăng nhập"
+        android:textColor="#546E7A"
+        android:textSize="13sp"
+        android:layout_marginBottom="8dp"
+        android:visibility="visible"
+        android:fontFamily="sans-serif" />
+
+    <!-- Analysis Details -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/analysis_background"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Phân tích bảo mật:"
+            android:textColor="#37474F"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="sans-serif-medium" />
+
+        <TextView
+            android:id="@+id/tv_item_analysis"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🔒 HTTPS bảo mật • ✅ Domain uy tín • 🛡️ Không phát hiện mối đe dọa"
+            android:textColor="#455A64"
+            android:textSize="12sp"
+            android:lineSpacingExtra="2dp"
+            android:fontFamily="sans-serif" />
+    </LinearLayout>
+
+</LinearLayout>

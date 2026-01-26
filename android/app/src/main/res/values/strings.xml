@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_description">ShieldNet Accessibility Service</string>
+    <string name="link_scanner_service_description">Scans and detects dangerous links in Google Search results to protect you from phishing, malware, and scam sites.</string>
+    <string name="link_interceptor_service_description">Protects you by blocking dangerous links when you click them in any app. Only activates for links that have been previously identified as dangerous.</string>
+    
+    <!-- Scan Summary (used by LinkScanModels) -->
+    <string name="scan_summary_no_links">Không tìm thấy link nào</string>
+    <string name="scan_summary_all_safe">Tìm thấy %1$d link: tất cả an toàn</string>
+    <string name="scan_summary_all_dangerous">Tìm thấy %1$d link: tất cả nguy hiểm</string>
+    <string name="scan_summary_mixed">Tìm thấy %1$d link: %2$d an toàn, %3$d nguy hiểm</string>
+    
+    <!-- Safety Status -->
+    <string name="safety_status_safe">An toàn</string>
+    <string name="safety_status_warning">Cảnh báo</string>
+    <string name="safety_status_dangerous">Nguy hiểm</string>
+    <string name="safety_status_unknown">Chưa xác định</string>
+    
+    <!-- Safety Status Descriptions -->
+    <string name="safety_description_safe">Link này được đánh giá là an toàn</string>
+    <string name="safety_description_warning">Link này cần được thận trọng</string>
+    <string name="safety_description_dangerous">Link này có thể nguy hiểm</string>
+    <string name="safety_description_unknown">Không thể xác định mức độ an toàn</string>
+    
+    <!-- Security Check Descriptions (used by LinkSafetyAnalyzer) -->
+    <string name="security_https_valid">Sử dụng HTTPS với chứng chỉ hợp lệ</string>
+    <string name="security_https_invalid">HTTPS nhưng chứng chỉ SSL có vấn đề - có thể không an toàn</string>
+    <string name="security_http_insecure">Kết nối không an toàn (HTTP) - dữ liệu có thể bị đánh cắp hoặc thay đổi</string>
+    <string name="security_check_error">Không thể kiểm tra bảo mật kết nối: %1$s</string>
+    
+    <!-- Keywords Check Descriptions (used by LinkSafetyAnalyzer) -->
+    <string name="keywords_none_found">Không phát hiện từ khóa đáng ngờ</string>
+    <string name="keywords_risk_low">Mức độ rủi ro: Thấp (%1$d từ khóa đáng ngờ)</string>
+    <string name="keywords_risk_medium">Mức độ rủi ro: Trung bình (%1$d từ khóa đáng ngờ)</string>
+    <string name="keywords_risk_high">Mức độ rủi ro: Cao (%1$d từ khóa đáng ngờ)</string>
+    <string name="keywords_risk_very_high">Mức độ rủi ro: Rất cao (%1$d từ khóa đáng ngờ)</string>
+    
+    <!-- Domain Check (used by LinkSafetyAnalyzer) -->
+    <string name="domain_check_error">Không thể kiểm tra danh tiếng tên miền: %1$s</string>
+    
+    <!-- URL Characteristics (used by LinkSafetyAnalyzer) -->
+    <string name="url_normal_structure">Cấu trúc URL bình thường</string>
+    <string name="url_shortened">URL rút gọn - có thể ẩn đích đến thực sự</string>
+    <string name="url_suspiciously_long">URL bất thường dài (%1$d ký tự)</string>
+    <string name="url_special_characters">chứa nhiều ký tự đặc biệt</string>
+    <string name="url_encoding_issues">có vấn đề về mã hóa URL</string>
+    <string name="url_suspicious_structure">cấu trúc URL đáng ngờ</string>
+    <string name="url_redirection_indicators">có dấu hiệu chuyển hướng</string>
+    <string name="url_obfuscation">sử dụng kỹ thuật che giấu</string>
+    <string name="url_multiple_issues">URL có nhiều vấn đề: %1$s</string>
+    <string name="url_analysis_error">Không thể phân tích đặc điểm URL: %1$s</string>
+    
+    <!-- Recommendations (used by LinkSafetyAnalyzer) -->
+    <string name="recommendation_safe_to_visit">✅ An toàn để truy cập</string>
+    <string name="recommendation_trusted_provider">Trang web này từ nhà cung cấp đáng tin cậy</string>
+    <string name="recommendation_be_cautious">⚠️ Cần thận trọng khi truy cập</string>
+    <string name="recommendation_avoid_personal_info_http">Tránh nhập thông tin cá nhân vì kết nối không được mã hóa</string>
+    <string name="recommendation_suspicious_keywords">URL chứa từ khóa đáng ngờ - có thể là lừa đảo</string>
+    <string name="recommendation_shortened_url">URL rút gọn - không thể xác định đích đến thực</string>
+    <string name="recommendation_check_before_sensitive">Kiểm tra kỹ trước khi nhập thông tin nhạy cảm</string>
+    <string name="recommendation_do_not_visit">🚫 KHÔNG nên truy cập</string>
+    <string name="recommendation_likely_scam">Trang web này có thể là lừa đảo hoặc chứa mã độc</string>
+    <string name="recommendation_no_personal_info">Không nhập bất kỳ thông tin cá nhân nào</string>
+    <string name="recommendation_report_suspicious">Báo cáo nếu bạn nhận được link này từ nguồn đáng ngờ</string>
+    <string name="recommendation_unknown_safety">❓ Không thể xác định mức độ an toàn</string>
+    <string name="recommendation_cautious_unknown">Thận trọng khi truy cập và không nhập thông tin cá nhân</string>
+    <string name="recommendation_analysis_error">❓ Không thể phân tích URL này</string>
+    <string name="recommendation_cautious_error">Thận trọng khi truy cập do lỗi phân tích</string>
+    
+    <!-- Notification -->
+    <string name="notification_title">ShieldNet đang chạy</string>
+    <string name="notification_text">Bong bóng bảo vệ đang hoạt động.</string>
+    
+    <!-- Error Messages -->
+    <string name="error_analysis_failed">Lỗi kiểm tra bảo mật: %1$s</string>
+    <string name="error_domain_check_failed">Không thể kiểm tra danh tiếng tên miền</string>
+    <string name="error_url_analysis_failed">Không thể phân tích đặc điểm URL</string>
+</resources>

@@ -1,0 +1,24 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:padding="12dp"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <!-- 
+        Padding added to root to allow scale animation (zoom) 
+        without clipping. 56dp icon + 12dp*2 padding = 80dp touch target roughly 
+    -->
+
+    <ImageView
+        android:id="@+id/bubble_icon"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:padding="14dp"
+        android:src="@drawable/ic_shield_modern"
+        android:background="@drawable/bubble_background_gradient"
+        android:elevation="12dp"
+        android:stateListAnimator="@null"
+        android:contentDescription="Security Bubble" />
+
+</FrameLayout>

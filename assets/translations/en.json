@@ -1,0 +1,724 @@
+{
+  "appTitle": "ShieldNet",
+  "common": {
+    "buttons": {
+      "save": "Save",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "close": "Close",
+      "done": "Done",
+      "ok": "OK",
+      "allow": "Allow",
+      "enable": "Enable",
+      "disable": "Disable",
+      "delete": "Delete",
+      "copy": "Copy",
+      "retry": "Retry",
+      "skip": "Skip",
+      "dismiss": "Dismiss",
+      "tryAgain": "Try Again",
+      "visitSite": "Visit Site",
+      "stillOpen": "Still Open",
+      "highRisk": "High Risk",
+      "safeCancel": "Cancel (Safe)",
+      "deleteAll": "Delete All",
+      "copyUrl": "Copy URL",
+      "showGuide": "Show Guide",
+      "guide": "Guide",
+      "ok": "OK",
+      "openSettings": "Open Settings"
+    },
+    "dialogs": {
+      "stepByStepGuide": "Step-by-Step Guide"
+    },
+    "messages": {
+      "loading": "Loading...",
+      "loadingHistory": "Loading history...",
+      "error": "Error: {error}",
+      "success": "Success",
+      "failed": "Failed",
+      "noData": "No data available",
+      "noAppsFound": "No apps found",
+      "pleaseEnterMessage": "Please enter a message",
+      "pleaseEnterUrl": "Please enter URL",
+      "copiedToClipboard": "Copied to clipboard",
+      "copiedResults": "Copied results to clipboard",
+      "copiedUrl": "Copied URL",
+      "settingsSaved": "Settings saved successfully",
+      "settingsUpdated": "Settings updated",
+      "settingsReset": "Settings reset to default",
+      "historyCleared": "History cleared",
+      "itemDeleted": "Item deleted from history",
+      "allHistoryDeleted": "All history deleted",
+      "demoDataCreated": "Demo data created",
+      "demoDataError": "Error creating demo data",
+      "connectionError": "Connection error: {error}",
+      "serverConnectionError": "Cannot connect to server. Please check:\n1. Server is running at localhost:8000\n2. API endpoint /model/analyze\n\nError: {error}",
+      "automaticRecoveryFailed": "Automatic recovery failed. Please try the manual steps.",
+      "whatYouCanDo": "What you can do:",
+      "checkingSystemStatus": "Checking system status...",
+      "applyingRecoveryStrategy": "Applying recovery strategy...",
+      "recoverySuccessful": "Recovery successful!",
+      "checkWifiConnection": "Check WiFi Connection",
+      "ensureWifiWorking": "Ensure you're connected to a working WiFi network",
+      "tryMobileData": "Try Mobile Data",
+      "switchToMobileData": "Switch to mobile data if WiFi isn't working",
+      "restartNetwork": "Restart Network",
+      "toggleAirplaneMode": "Turn airplane mode on and off, or restart your device",
+      "waitAndRetry": "Wait and Retry",
+      "networkIssuesTemporary": "Network issues are often temporary. Wait a moment and try again",
+      "openSettingsManually": "Please open Settings manually and follow the steps above."
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "ready": "Ready",
+      "setup": "Setup",
+      "needSetup": "Need Setup",
+      "setupRequired": "Setup Required",
+      "granted": "Granted",
+      "running": "Running",
+      "stopped": "Stopped",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "safe": "Safe",
+      "unsafe": "Unsafe",
+      "dangerous": "Dangerous",
+      "warning": "Warning",
+      "protectionActive": "Protection Active",
+      "protectionInactive": "Protection Inactive"
+    }
+  },
+  "onboarding": {
+    "stepCounter": "Step {current} of {total}",
+    "skip": "Skip",
+    "welcome": {
+      "title": "Welcome to\nShieldNet",
+      "subtitle": "Protect yourself from online scams",
+      "description": "AI-powered app to detect online scams, protect you from sophisticated fraud tactics.",
+      "features": {
+        "ai": {
+          "title": "Fast Detection",
+          "description": "Instant analysis with AI technology"
+        },
+        "alerts": {
+          "title": "Instant Alerts",
+          "description": "Receive immediate notifications for potential threats"
+        },
+        "security": {
+          "title": "Maximum Security",
+          "description": "Advanced protection against all types of scams"
+        },
+        "2": {
+          "title": "Screenshot",
+          "description": "App automatically captures content"
+        },
+        "3": {
+          "title": "AI analysis",
+          "description": "Gemini AI checks immediately"
+        },
+        "4": {
+          "title": "Get results",
+          "description": "Alert if scam is detected"
+        }
+      }
+    },
+    "security": {
+      "title": "Absolute Security",
+      "subtitle": "Your data is 100% processed on device",
+      "features": {
+        "noData": {
+          "title": "No Data Collection",
+          "description": "App doesn't send any information to servers"
+        },
+        "localProcessing": {
+          "title": "Local Processing",
+          "description": "SMS and call analysis directly on your device"
+        },
+        "privacy": {
+          "title": "100% Private",
+          "description": "No sharing with any third parties"
+        }
+      }
+    },
+    "features": {
+      "title": "Protective Features",
+      "description": "Here's what we have for you",
+      "qrCode": {
+        "title": "Scan QR Code",
+        "description": "Check if links in QR codes are safe"
+      },
+      "appProtection": {
+        "title": "App Protection",
+        "description": "Track scam popups in applications"
+      },
+      "linkCheck": {
+        "title": "Check Links",
+        "description": "Analyze suspicious links before accessing"
+      },
+      "report": {
+        "title": "Report",
+        "description": "Send scam page info to help the community"
+      }
+    },
+    "selectApps": {
+      "title": "Select apps to monitor",
+      "description": "Choose which messaging apps you want ShieldNet to help protect",
+      "selectApps": "Select apps",
+      "selectAll": "Select all",
+      "selected": "{count} apps selected",
+      "info": "You can change these settings later in the app"
+    },
+    "appSelection": {
+      "title": "Select Apps to Protect",
+      "subtitle": "Choose which apps you want to monitor for scam popups",
+      "searchPlaceholder": "Search apps...",
+      "protectingCount": "Protecting {count} apps",
+      "noAppsFound": "No apps found",
+      "allApps": "All Apps",
+      "systemApps": "System Apps",
+      "userApps": "User Apps"
+    },
+    "permissions": {
+      "title": "Grant\npermissions",
+      "description": "App needs some permissions to work optimally:",
+      "features": {
+        "screenshot": {
+          "title": "Screenshot",
+          "description": "To capture content for scanning and analysis"
+        },
+        "notifications": {
+          "title": "Notifications",
+          "description": "To receive timely scam alerts"
+        },
+        "overlay": {
+          "title": "Floating button",
+          "description": "To scan easily from any app (optional)"
+        }
+      },
+      "button": "Grant permissions",
+      "retry": "Try again",
+      "granted": "Permissions granted"
+    },
+    "demo": {
+      "title": "Try demo scan",
+      "description": "Try the scanning feature with simulated results to understand how the app works.",
+      "button": "Try demo scan"
+    },
+    "ready": {
+      "title": "You're Ready!",
+      "subtitle": "Start protecting yourself now",
+      "description": "You're ready to use ShieldNet to protect yourself from scams.",
+      "privacy": "ShieldNet does not store any personal information",
+      "features": {
+        "scan": {
+          "title": "Scan when suspicious",
+          "description": "Tap scan button whenever you feel something's off"
+        },
+        "protection": {
+          "title": "App Protection",
+          "description": "Monitor popups in protected applications"
+        },
+        "report": {
+          "title": "Report scams",
+          "description": "Help the community by reporting scams"
+        }
+      },
+      "startButton": "Start Protecting Me"
+    },
+    "done": {
+      "title": "All set!",
+      "description": "You have successfully completed the setup. ShieldNet is now protecting you.",
+      "features": {
+        "scan": {
+          "title": "Scan",
+          "description": "Tap the scan button whenever you feel something's off"
+        },
+        "report": {
+          "title": "Report",
+          "description": "Help the community by sharing scam pages"
+        },
+        "links": {
+          "title": "Check links",
+          "description": "Analyze links found in messages and QR codes"
+        }
+      }
+    },
+    "dialog": {
+      "skip": {
+        "title": "Skip tutorial?",
+        "message": "You can review this tutorial in Settings.",
+        "cancel": "Cancel",
+        "confirm": "Skip"
+      },
+      "demoResult": {
+        "title": "Safe",
+        "message": "No scam signs detected in this content.",
+        "details": {
+          "noLinks": "No suspicious links",
+          "normalLanguage": "Normal language",
+          "noMoneyRequest": "No money requests"
+        },
+        "continue": "Continue"
+      }
+    }
+  },
+  "button": {
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "continue": "Continue",
+    "getStarted": "Start protecting me",
+    "skip": "Skip"
+  },
+  "snackbar": {
+    "permissionsGranted": "All permissions granted!",
+    "permissionsIncomplete": "Please grant all permissions to continue",
+    "error": "Error: {error}"
+  },
+  "home": {
+    "title": "Home",
+    "greeting": "Hi!",
+    "subtitle": "Protect yourself from scams",
+    "developing": "Feature in development",
+    "systemProtected": "System Protected",
+    "dangerousLinksHistory": "Dangerous Links History",
+    "dangerousLinksHistoryDesc": "View detected dangerous links",
+    "quickCheck": {
+      "title": "Quick Check",
+      "checkButton": "Check",
+      "scanImage": "Scan Image",
+      "checkUrl": "Check URL",
+      "qr": {
+        "title": "QR Scanner",
+        "description": "Scan QR codes from images",
+        "bottomSheet": {
+          "title": "Scan QR Code",
+          "subtitle": "Select an image or take a photo to scan",
+          "gallery": "Pick from gallery",
+          "camera": "Take a photo"
+        }
+      },
+      "link": {
+        "title": "Link Check",
+        "description": "Analyze suspicious links",
+        "bottomSheet": {
+          "title": "Check link",
+          "placeholder": "Paste the suspicious link here"
+        }
+      }
+    },
+    "advanced": {
+      "title": "Advanced",
+      "card": {
+        "title": "Advanced settings",
+        "description": "Manage permissions and background protection"
+      },
+      "selectApps": "Choose Protected Apps",
+      "status": {
+        "ready": "Ready",
+        "setup": "Need Setup"
+      },
+      "setup": {
+        "intro": {
+          "title": "Advanced setup",
+          "subtitle": "Enable background protections and quick scanning",
+          "privacyPoints": {
+            "noDataCollection": {
+              "title": "No data collection",
+              "description": "We only process data locally on your device"
+            },
+            "privacy": {
+              "title": "Privacy-first",
+              "description": "Nothing is sent to external servers"
+            },
+            "security": {
+              "title": "Secure",
+              "description": "Protection and detection run on device"
+            }
+          },
+          "continue": "Continue"
+        },
+        "permission": {
+          "title": "Overlay & Accessibility",
+          "subtitle": "These permissions help the app detect messages and show a quick bubble",
+          "steps": {
+            "step1": "Grant overlay permission",
+            "step2": "Enable accessibility service",
+            "step3": "Select the apps to monitor"
+          },
+          "grant": "Grant permission",
+          "skip": "Skip",
+          "granted": "Permission granted",
+          "error": "Error requesting permission"
+        }
+      }
+    },
+    "status": {
+      "ready": "Ready",
+      "setup": "Setup"
+    },
+    "resetDialog": {
+      "title": "Reset tutorial?",
+      "content": "This will reset onboarding and settings.",
+      "cancel": "Cancel",
+      "reset": "Reset"
+    }
+  },
+  "bubble": {
+    "section": {
+      "title": "Bubble"
+    },
+    "quickAccess": {
+      "title": "Floating bubble",
+      "description": "Quick access to scanning and controls"
+    },
+    "setup": {
+      "intro": {
+        "title": "Quick Scan",
+        "subtitle": "Scan from any app with a floating button",
+        "note": "The bubble will appear in protected apps for instant scanning access.",
+        "privacy": {
+          "secure": {
+            "title": "100% Secure",
+            "description": "Safe to use, no malicious code"
+          },
+          "noData": {
+            "title": "No Data Collection",
+            "description": "Everything stays on your device"
+          },
+          "privacy": {
+            "title": "Privacy First",
+            "description": "Nothing leaves your phone"
+          }
+        }
+      },
+      "permission": {
+        "title": "Setup",
+        "subtitle": "Grant permissions to enable quick scanning",
+        "overlay": {
+          "title": "Display overlay",
+          "description": "Show floating button on screen"
+        },
+        "accessibility": {
+          "title": "Accessibility",
+          "description": "Detect content in apps",
+          "dialog": {
+            "title": "Enable Service",
+            "message": "Find ShieldNet in accessibility settings and enable it. Tap Done when finished."
+          }
+        },
+        "selectApps": {
+          "title": "Select Apps to Monitor",
+          "description": "Choose which apps the bubble will appear in"
+        },
+        "grantButton": "Enable",
+        "selectButton": "Select Apps",
+        "allGranted": "All permissions granted! You can now select apps to monitor."
+      }
+    },
+    "control": {
+      "title": "Bubble Control",
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "description": {
+        "active": "Security bubble is enabled and will show in protected apps.",
+        "inactive": "Bubble is off. Enable it to get quick scanning in apps."
+      },
+      "button": {
+        "start": "Start",
+        "stop": "Stop"
+      },
+      "howItWorks": {
+        "title": "How it works",
+        "tap": {
+          "title": "Tap to scan",
+          "description": "Tap the bubble to start a quick scan"
+        },
+        "move": {
+          "title": "Drag to move",
+          "description": "Move the bubble anywhere on screen"
+        },
+        "scan": {
+          "title": "Quick scanning",
+          "description": "Bubble opens a simple scan popup"
+        }
+      },
+      "privacy": {
+        "note": "We only scan app names and the content locally; no data is collected."
+      },
+      "toast": {
+        "started": "Bubble started",
+        "stopped": "Bubble stopped",
+        "error": "Something went wrong with the bubble"
+      }
+    },
+    "settings": {
+      "title": "Bubble Settings",
+      "confirmReset": "Confirm Reset",
+      "resetMessage": "Are you sure you want to reset all settings to default? This action cannot be undone.",
+      "resetSuccess": "Settings reset to default"
+    },
+    "history": {
+      "title": "Bubble History",
+      "confirmDelete": "Confirm Delete",
+      "deleteMessage": "Are you sure you want to delete the entire history? This action cannot be undone.",
+      "deleteSuccess": "History deleted successfully",
+      "deleteAllSuccess": "All history deleted"
+    },
+    "whitelist": {
+      "addUrlTitle": "Add URL to whitelist",
+      "addUrlPlaceholder": "Enter URL to whitelist",
+      "confirmDeleteTitle": "Confirm Delete",
+      "confirmDeleteMessage": "Are you sure you want to remove this URL from the whitelist?\n\n{url}",
+      "add": "Add"
+    }
+  },
+  "link_scanner": {
+    "title": "Link Scanner",
+    "status": {
+      "active": "Link Scanner Active",
+      "inactive": "Link Scanner Inactive"
+    },
+    "description": {
+      "active": "Automatically scanning links in Google Search results for threats.",
+      "inactive": "Enable to get real-time protection while searching on Google."
+    },
+    "button": {
+      "enable": "Enable Scanner",
+      "disable": "Disable Scanner"
+    },
+    "setup": {
+      "title": "Setup Required"
+    },
+    "permission": {
+      "title": "Accessibility Permission",
+      "subtitle": "Find ShieldNet in accessibility settings and enable it. Tap Continue when finished.",
+      "required": "Permission Required",
+      "description": "Link Scanner needs accessibility permission to detect and analyze links in Google Search results.",
+      "grant": "Grant Permission",
+      "needsAccessibility": "To warn about dangerous links, the app needs Accessibility permission. Please enable \"ShieldNet Link Interceptor\" in Accessibility settings."
+    },
+    "settings": {
+      "title": "Settings",
+      "warning_level": "Warning Level",
+      "notifications": "Show Notifications",
+      "notifications_desc": "Get notified when threats are detected",
+      "overlay": "Show Overlay Warnings",
+      "overlay_desc": "Display warnings directly on Google Search"
+    },
+    "warning_level": {
+      "dangerous_only": "Dangerous Only",
+      "dangerous_only_desc": "Only show warnings for confirmed dangerous links",
+      "include_warnings": "Include Warnings",
+      "include_warnings_desc": "Show warnings for both dangerous and suspicious links"
+    },
+    "statistics": {
+      "title": "Statistics",
+      "total_scanned": "Total Scanned",
+      "threats_detected": "Threats Found",
+      "safe_links": "Safe Links",
+      "avg_scan_time": "Avg Scan Time",
+      "last_scan": "Last Scan"
+    },
+    "how_it_works": {
+      "title": "How It Works",
+      "step1": "Detect Links",
+      "step1_desc": "Automatically finds links in Google Search results",
+      "step2": "Analyze Safety",
+      "step2_desc": "Checks links against threat database and patterns",
+      "step3": "Show Warnings",
+      "step3_desc": "Displays overlay warnings for dangerous links"
+    },
+    "privacy": {
+      "note": "Link Scanner only processes URLs locally on your device. No personal data is collected or shared."
+    },
+    "toast": {
+      "enabled": "Link Scanner enabled",
+      "disabled": "Link Scanner disabled",
+      "settings_updated": "Settings updated"
+    },
+    "error": {
+      "permission": "Failed to request permission",
+      "toggle": "Failed to toggle scanner",
+      "settings": "Failed to update settings"
+    },
+    "history": {
+      "title": "Dangerous Links History",
+      "deleteAll": "Delete All History",
+      "confirmDeleteAll": "Delete all history?",
+      "confirmDeleteAllMessage": "Are you sure you want to delete all dangerous link history? This action cannot be undone.",
+      "serviceStatus": "Service running: {status}",
+      "databaseSize": "Dangerous links in DB: {count}",
+      "warningStatus": "Warning triggered: {status}",
+      "serviceNotRunning": "❌ Service not running!\n\nPlease enable Accessibility permission for \"ShieldNet Link Interceptor\".",
+      "noData": "⚠️ No data yet!\n\nPlease create demo data in \"Dangerous Links History\".",
+      "yes": "Yes",
+      "no": "No"
+    }
+  },
+  "app_protection": {
+    "title": "App Protection",
+    "selectApps": "Select Apps to Protect",
+    "chooseApps": "Choose apps to protect",
+    "configuration": "Configuration"
+  },
+  "permissions": {
+    "overlay": {
+      "title": "Display over other apps",
+      "description": "Show floating button on screen"
+    },
+    "accessibility": {
+      "title": "Accessibility Service",
+      "description": "Detect content in apps"
+    }
+  },
+  "errors": {
+    "accessibilityServiceNotEnabled": {
+      "title": "Accessibility Service Required",
+      "description": "ShieldNet needs accessibility permission to scan for dangerous links in real-time.",
+      "actions": [
+        "Go to Settings > Accessibility",
+        "Find \"ShieldNet\" in the list",
+        "Turn on the accessibility service",
+        "Return to the app and try again"
+      ]
+    },
+    "overlayPermissionDenied": {
+      "title": "Overlay Permission Required",
+      "description": "ShieldNet needs permission to display warning overlays when dangerous links are detected.",
+      "actions": [
+        "Go to Settings > Apps > Special access",
+        "Select \"Display over other apps\"",
+        "Find ShieldNet and enable it",
+        "Return to the app"
+      ]
+    },
+    "networkConnection": {
+      "title": "Network Connection Issue",
+      "description": "ShieldNet couldn't connect to security services. Local protection is still active.",
+      "actions": [
+        "Check your internet connection",
+        "Try switching between WiFi and mobile data",
+        "Wait a moment and try again"
+      ]
+    },
+    "connectionProblem": {
+      "title": "Connection Problem",
+      "description": "Unable to connect to security services. Your device may be offline.",
+      "actions": [
+        "Check your internet connection",
+        "Ensure you're connected to WiFi or mobile data",
+        "Try again in a few moments"
+      ]
+    },
+    "unexpectedError": {
+      "title": "Unexpected Error",
+      "description": "Something went wrong, but ShieldNet is still protecting you with local security checks.",
+      "actions": [
+        "Try the operation again",
+        "Restart the app if the problem persists",
+        "Contact support if issues continue"
+      ]
+    },
+    "detailedSteps": {
+      "openSettings": {
+        "title": "Open Android Settings",
+        "description": "Tap the Settings app on your device"
+      },
+      "findAccessibility": {
+        "title": "Find Accessibility",
+        "description": "Scroll down and tap \"Accessibility\" or use the search function"
+      },
+      "locateShieldNet": {
+        "title": "Locate ShieldNet",
+        "description": "Look for \"ShieldNet\" in the list of accessibility services"
+      },
+      "enableService": {
+        "title": "Enable Service",
+        "description": "Tap on ShieldNet and turn on the toggle switch"
+      },
+      "confirmPermission": {
+        "title": "Confirm Permission",
+        "description": "Tap \"OK\" or \"Allow\" when prompted about service permissions"
+      },
+      "navigateToApps": {
+        "title": "Navigate to Apps",
+        "description": "Find and tap \"Apps\" or \"Application Manager\""
+      },
+      "specialAccess": {
+        "title": "Special Access",
+        "description": "Look for \"Special access\" or \"Advanced\" options"
+      },
+      "displayOverOtherApps": {
+        "title": "Display Over Other Apps",
+        "description": "Tap \"Display over other apps\" or \"System alert window\""
+      }
+    },
+    "attemptingRecovery": "Attempting to recover..."
+  },
+  "settings": {
+    "title": "Settings",
+    "language": {
+      "title": "Language",
+      "english": "English",
+      "vietnamese": "Vietnamese",
+      "changed": "Language changed successfully",
+      "changeError": "Failed to change language",
+      "loading": "Changing language...",
+      "currentLanguage": "Current Language",
+      "selectLanguage": "Select Language",
+      "systemDefault": "System Default"
+    },
+    "general": {
+      "title": "General",
+      "notifications": "Notifications",
+      "notificationsDesc": "Enable app notifications",
+      "privacy": "Privacy",
+      "privacyDesc": "Privacy and data settings",
+      "about": "About",
+      "aboutDesc": "App information and version"
+    },
+    "advanced": {
+      "title": "Advanced Settings",
+      "permissions": "Permissions",
+      "permissionsDesc": "Manage app permissions",
+      "reset": "Reset App",
+      "resetDesc": "Reset all settings to default",
+      "debug": "Debug Mode",
+      "debugDesc": "Enable debug logging"
+    }
+  },
+  "scan": {
+    "loading": {
+      "scanning": "Scanning...",
+      "analyzingUrl": "Analyzing URL...",
+      "checkingSafety": "Checking safety...",
+      "deepScanning": "Deep scanning website...",
+      "assessingDanger": "Assessing danger level...",
+      "compilingResults": "Compiling results...",
+      "verifyingSource": "Verifying source...",
+      "checkingHistory": "Checking history...",
+      "analyzingContent": "Analyzing content..."
+    },
+    "results": {
+      "copyResults": "Copy Results",
+      "dangerous": "DANGEROUS - Scam detected",
+      "warning": "WARNING - Be cautious",
+      "safe": "SAFE - Trusted website",
+      "evidence": {
+        "dangerousKeyword": "Dangerous keyword detected: \"{keyword}\"",
+        "obviousScam": "Content shows clear signs of fraud",
+        "fakeWebsite": "May be a fake website or phishing",
+        "warningKeyword": "Warning keyword detected: \"{keyword}\"",
+        "strongAdvertising": "Content has strong advertising nature",
+        "marketingTactic": "May be a marketing lure tactic",
+        "trustedDomain": "Trusted domain detected: \"{domain}\"",
+        "trustedWebsite": "Belongs to trusted website list",
+        "noScamSigns": "No signs of fraud"
+      }
+    }
+  }
+}

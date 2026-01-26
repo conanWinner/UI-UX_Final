@@ -1,0 +1,733 @@
+{
+  "appTitle": "ShieldNet",
+  "common": {
+    "buttons": {
+      "save": "Lưu",
+      "cancel": "Hủy",
+      "continue": "Tiếp tục",
+      "close": "Đóng",
+      "done": "Xong",
+      "ok": "OK",
+      "allow": "Cho phép",
+      "enable": "Bật",
+      "disable": "Tắt",
+      "delete": "Xóa",
+      "copy": "Sao chép",
+      "retry": "Thử lại",
+      "skip": "Bỏ qua",
+      "dismiss": "Bỏ qua",
+      "tryAgain": "Thử lại",
+      "visitSite": "Truy cập trang",
+      "stillOpen": "Vẫn mở",
+      "highRisk": "Rủi ro cao",
+      "safeCancel": "Hủy (An toàn)",
+      "deleteAll": "Xóa tất cả",
+      "copyUrl": "Sao chép URL",
+      "showGuide": "Hiện hướng dẫn",
+      "guide": "Hướng dẫn",
+      "openSettings": "Mở Cài đặt"
+    },
+    "dialogs": {
+      "stepByStepGuide": "Hướng dẫn từng bước"
+    },
+    "messages": {
+      "loading": "Đang tải...",
+      "loadingHistory": "Đang tải lịch sử...",
+      "error": "Lỗi: {error}",
+      "success": "Thành công",
+      "failed": "Thất bại",
+      "noData": "Không có dữ liệu",
+      "noAppsFound": "Không tìm thấy ứng dụng",
+      "pleaseEnterMessage": "Vui lòng nhập tin nhắn",
+      "pleaseEnterUrl": "Vui lòng nhập URL",
+      "copiedToClipboard": "Đã sao chép",
+      "copiedResults": "Đã sao chép kết quả",
+      "copiedUrl": "Đã sao chép URL",
+      "settingsSaved": "Cài đặt đã được lưu thành công",
+      "settingsUpdated": "Đã cập nhật cài đặt",
+      "settingsReset": "Cài đặt đã được đặt lại về mặc định",
+      "historyCleared": "Đã xóa lịch sử",
+      "itemDeleted": "Đã xóa khỏi lịch sử",
+      "allHistoryDeleted": "Đã xóa toàn bộ lịch sử",
+      "demoDataCreated": "Đã tạo dữ liệu demo",
+      "demoDataError": "Lỗi tạo dữ liệu demo",
+      "connectionError": "Lỗi kết nối server: {error}",
+      "serverConnectionError": "Không thể kết nối server. Vui lòng kiểm tra:\n1. Server đang chạy tại localhost:8000\n2. API endpoint /model/analyze\n\nError: {error}",
+      "automaticRecoveryFailed": "Khôi phục tự động thất bại. Vui lòng thử các bước thủ công.",
+      "whatYouCanDo": "Bạn có thể làm gì:",
+      "checkingSystemStatus": "Đang kiểm tra trạng thái hệ thống...",
+      "applyingRecoveryStrategy": "Đang áp dụng chiến lược khôi phục...",
+      "recoverySuccessful": "Khôi phục thành công!",
+      "checkWifiConnection": "Kiểm tra kết nối WiFi",
+      "ensureWifiWorking": "Đảm bảo bạn đã kết nối với mạng WiFi hoạt động",
+      "tryMobileData": "Thử dữ liệu di động",
+      "switchToMobileData": "Chuyển sang dữ liệu di động nếu WiFi không hoạt động",
+      "restartNetwork": "Khởi động lại mạng",
+      "toggleAirplaneMode": "Bật tắt chế độ máy bay hoặc khởi động lại thiết bị",
+      "waitAndRetry": "Đợi và thử lại",
+      "networkIssuesTemporary": "Vấn đề mạng thường tạm thời. Đợi một chút và thử lại",
+      "openSettingsManually": "Vui lòng mở Cài đặt thủ công và làm theo các bước trên."
+    },
+    "status": {
+      "active": "Đang bật",
+      "inactive": "Đang tắt",
+      "ready": "Sẵn sàng",
+      "setup": "Cài đặt",
+      "needSetup": "Cần cài đặt",
+      "setupRequired": "Cần cài đặt",
+      "granted": "Đã cấp",
+      "running": "Đang chạy",
+      "stopped": "Đã dừng",
+      "enabled": "Đã bật",
+      "disabled": "Đã tắt",
+      "safe": "An toàn",
+      "unsafe": "Không an toàn",
+      "dangerous": "Nguy hiểm",
+      "warning": "Cảnh báo",
+      "protectionActive": "Bảo vệ đang hoạt động",
+      "protectionInactive": "Bảo vệ đang tắt"
+    }
+  },
+  "onboarding": {
+    "stepCounter": "Bước {current} trên {total}",
+    "skip": "Bỏ qua",
+    "welcome": {
+      "title": "Chào mừng đến\nShieldNet",
+      "subtitle": "Bảo vệ bạn khỏi lừa đảo trực tuyến",
+      "description": "Ứng dụng AI giúp phát hiện lừa đảo trực tuyến, bảo vệ bạn khỏi các chiêu trò lừa đảo tinh vi.",
+      "features": {
+        "ai": {
+          "title": "Phát hiện nhanh chóng",
+          "description": "Phân tích tức thì với công nghệ AI"
+        },
+        "alerts": {
+          "title": "Cảnh báo tức thì",
+          "description": "Nhận thông báo ngay lập tức cho các mối đe dọa tiềm ẩn"
+        },
+        "security": {
+          "title": "Bảo mật tuyệt đối",
+          "description": "Bảo vệ nâng cao chống lại mọi loại lừa đảo"
+        }
+      },
+      "startButton": "Bắt đầu"
+    },
+    "howItWorks": {
+      "title": "Cách hoạt động",
+      "steps": {
+        "1": {
+          "title": "Bấm quét",
+          "description": "Bấm nút quét khi nghi ngờ"
+        },
+        "2": {
+          "title": "Chụp màn hình",
+          "description": "App tự động chụp nội dung"
+        },
+        "3": {
+          "title": "AI phân tích",
+          "description": "Gemini AI kiểm tra ngay lập tức"
+        },
+        "4": {
+          "title": "Nhận kết quả",
+          "description": "Cảnh báo nếu phát hiện lừa đảo"
+        }
+      }
+    },
+    "security": {
+      "title": "Bảo mật tuyệt đối",
+      "subtitle": "Dữ liệu được xử lý 100% trên thiết bị",
+      "features": {
+        "noData": {
+          "title": "Không thu thập dữ liệu",
+          "description": "Ứng dụng không gửi bất kỳ thông tin nào về server"
+        },
+        "localProcessing": {
+          "title": "Xử lý cục bộ",
+          "description": "Phân tích SMS và cuộc gọi trực tiếp trên thiết bị"
+        },
+        "privacy": {
+          "title": "Riêng tư 100%",
+          "description": "Không chia sẻ với bất kỳ bên thứ ba nào"
+        }
+      }
+    },
+    "features": {
+      "title": "Tính năng bảo vệ",
+      "description": "Chúng tôi có gì cho bạn",
+      "qrCode": {
+        "title": "Quét mã QR",
+        "description": "Kiểm tra link trong mã QR có an toàn không"
+      },
+      "appProtection": {
+        "title": "Bảo vệ ứng dụng",
+        "description": "Theo dõi popup lừa đảo trong ứng dụng"
+      },
+      "linkCheck": {
+        "title": "Kiểm tra link",
+        "description": "Phân tích link nghi ngờ trước khi truy cập"
+      },
+      "report": {
+        "title": "Báo cáo",
+        "description": "Gửi thông tin trang lừa đảo giúp cộng đồng"
+      }
+    },
+    "selectApps": {
+      "title": "Chọn ứng dụng giám sát",
+      "description": "Chọn các ứng dụng nhắn tin bạn muốn ShieldNet giúp bảo vệ",
+      "selectApps": "Chọn ứng dụng",
+      "selectAll": "Chọn tất cả",
+      "selected": "Đã chọn {count} ứng dụng",
+      "info": "Bạn có thể thay đổi cài đặt này sau trong ứng dụng"
+    },
+    "appSelection": {
+      "title": "Chọn ứng dụng bảo vệ",
+      "subtitle": "Chọn các ứng dụng bạn muốn giám sát popup lừa đảo",
+      "searchPlaceholder": "Tìm kiếm ứng dụng...",
+      "protectingCount": "Đang bảo vệ {count} ứng dụng",
+      "noAppsFound": "Không tìm thấy ứng dụng",
+      "allApps": "Tất cả ứng dụng",
+      "systemApps": "Ứng dụng hệ thống",
+      "userApps": "Ứng dụng người dùng"
+    },
+    "permissions": {
+      "title": "Cấp quyền cần thiết",
+      "description": "App cần một số quyền để hoạt động tốt nhất:",
+      "features": {
+        "screenshot": {
+          "title": "Chụp màn hình",
+          "description": "Để chụp nội dung cần quét và phân tích"
+        },
+        "notifications": {
+          "title": "Thông báo",
+          "description": "Để nhận cảnh báo lừa đảo kịp thời"
+        },
+        "overlay": {
+          "title": "Hiển thị nút nổi",
+          "description": "Để quét dễ dàng từ mọi ứng dụng (tùy chọn)"
+        }
+      },
+      "button": "Cấp quyền",
+      "retry": "Thử lại",
+      "granted": "Đã cấp quyền"
+    },
+    "demo": {
+      "title": "Thử quét demo",
+      "description": "Thử tính năng quét với kết quả giả lập để hiểu cách ứng dụng hoạt động.",
+      "button": "Thử quét demo"
+    },
+    "ready": {
+      "title": "Bạn đã sẵn sàng!",
+      "subtitle": "Bắt đầu bảo vệ bản thân ngay bây giờ",
+      "description": "Bạn đã sẵn sàng sử dụng ShieldNet để bảo vệ mình khỏi lừa đảo.",
+      "privacy": "ShieldNet không lưu trữ bất kỳ thông tin cá nhân nào",
+      "features": {
+        "scan": {
+          "title": "Quét khi nghi ngờ",
+          "description": "Bấm nút quét bất kỳ khi nào cảm thấy không ổn"
+        },
+        "protection": {
+          "title": "Bảo vệ ứng dụng",
+          "description": "Theo dõi popup trong các ứng dụng được bảo vệ"
+        },
+        "report": {
+          "title": "Báo cáo lừa đảo",
+          "description": "Giúp cộng đồng bằng cách báo cáo lừa đảo"
+        }
+      },
+      "startButton": "Bắt đầu bảo vệ tôi"
+    },
+    "done": {
+      "title": "Hoàn tất!",
+      "description": "Bạn đã hoàn tất cài đặt. ShieldNet đang bảo vệ bạn.",
+      "features": {
+        "scan": {
+          "title": "Quét",
+          "description": "Bấm nút quét bất kỳ khi nào cảm thấy không ổn"
+        },
+        "report": {
+          "title": "Báo cáo",
+          "description": "Giúp cộng đồng bằng cách báo cáo các trang lừa đảo"
+        },
+        "links": {
+          "title": "Kiểm tra link",
+          "description": "Phân tích link trong tin nhắn và mã QR"
+        }
+      }
+    },
+    "dialog": {
+      "skip": {
+        "title": "Bỏ qua hướng dẫn?",
+        "message": "Bạn có thể xem lại hướng dẫn này trong Cài đặt.",
+        "cancel": "Hủy",
+        "confirm": "Bỏ qua"
+      },
+      "demoResult": {
+        "title": "An toàn",
+        "message": "Không phát hiện dấu hiệu lừa đảo trong nội dung này.",
+        "details": {
+          "noLinks": "Không có link lạ",
+          "normalLanguage": "Ngôn ngữ bình thường",
+          "noMoneyRequest": "Không yêu cầu chuyển tiền"
+        },
+        "continue": "Tiếp tục"
+      }
+    }
+  },
+  "button": {
+    "back": "Quay lại",
+    "next": "Tiếp theo",
+    "done": "Xong",
+    "continue": "Tiếp tục",
+    "getStarted": "Bắt đầu bảo vệ tôi",
+    "skip": "Bỏ qua"
+  },
+  "snackbar": {
+    "permissionsGranted": "Đã cấp tất cả quyền!",
+    "permissionsIncomplete": "Vui lòng cấp đủ quyền để tiếp tục",
+    "error": "Lỗi: {error}"
+  },
+  "home": {
+    "title": "Trang chủ",
+    "greeting": "Xin chào!",
+    "subtitle": "Bảo vệ bạn khỏi lừa đảo",
+    "developing": "Tính năng đang phát triển",
+    "systemProtected": "Hệ thống được bảo vệ",
+    "dangerousLinksHistory": "Lịch sử Link Nguy hiểm",
+    "dangerousLinksHistoryDesc": "Xem các link đã phát hiện nguy hiểm",
+    "quickCheck": {
+      "title": "Quét nhanh",
+      "checkButton": "Kiểm tra",
+      "scanImage": "Quét ảnh",
+      "checkUrl": "Kiểm tra URL",
+      "qr": {
+        "title": "Quét mã QR",
+        "description": "Quét mã QR từ hình ảnh",
+        "bottomSheet": {
+          "title": "Quét mã QR",
+          "subtitle": "Chọn ảnh hoặc chụp ảnh để quét",
+          "gallery": "Chọn từ thư viện",
+          "camera": "Chụp ảnh"
+        }
+      },
+      "link": {
+        "title": "Kiểm tra link",
+        "description": "Phân tích link nghi ngờ",
+        "bottomSheet": {
+          "title": "Kiểm tra link",
+          "placeholder": "Dán link nghi ngờ vào đây"
+        }
+      }
+    },
+    "advanced": {
+      "title": "Nâng cao",
+      "card": {
+        "title": "Cài đặt nâng cao",
+        "description": "Quản lý quyền và bảo vệ nền"
+      },
+      "selectApps": "Chọn ứng dụng được bảo vệ",
+      "status": {
+        "ready": "Sẵn sàng",
+        "setup": "Cài đặt"
+      },
+      "setup": {
+        "intro": {
+          "title": "Cài đặt nâng cao",
+          "subtitle": "Bật bảo vệ nền và quét nhanh",
+          "privacyPoints": {
+            "noDataCollection": {
+              "title": "Không thu thập dữ liệu",
+              "description": "Chúng tôi chỉ xử lý dữ liệu cục bộ trên thiết bị của bạn"
+            },
+            "privacy": {
+              "title": "Ưu tiên riêng tư",
+              "description": "Không gửi gì đến server bên ngoài"
+            },
+            "security": {
+              "title": "Bảo mật",
+              "description": "Bảo vệ và phát hiện hoạt động trên thiết bị"
+            }
+          },
+          "continue": "Tiếp tục"
+        },
+        "permission": {
+          "title": "Quyền Overlay & Accessibility",
+          "subtitle": "Những quyền này giúp app phát hiện tin nhắn và hiển thị nút quét nhanh",
+          "steps": {
+            "step1": "Cấp quyền overlay",
+            "step2": "Bật dịch vụ accessibility",
+            "step3": "Chọn ứng dụng cần giám sát"
+          },
+          "grant": "Cấp quyền",
+          "skip": "Bỏ qua",
+          "granted": "Đã cấp quyền",
+          "error": "Lỗi khi yêu cầu quyền"
+        }
+      }
+    },
+    "status": {
+      "ready": "Sẵn sàng",
+      "setup": "Cài đặt"
+    },
+    "resetDialog": {
+      "title": "Đặt lại hướng dẫn?",
+      "content": "Hành động này sẽ đặt lại onboarding và cài đặt.",
+      "cancel": "Hủy",
+      "reset": "Đặt lại"
+    }
+  },
+  "bubble": {
+    "section": {
+      "title": "Bubble"
+    },
+    "quickAccess": {
+      "title": "Nút nổi",
+      "description": "Truy cập nhanh chức năng quét và điều khiển"
+    },
+    "setup": {
+      "intro": {
+        "title": "Quét Nhanh",
+        "subtitle": "Quét từ bất kỳ ứng dụng nào với nút nổi",
+        "note": "Nút nổi sẽ xuất hiện trong các ứng dụng được bảo vệ để quét nhanh.",
+        "privacy": {
+          "secure": {
+            "title": "100% An toàn",
+            "description": "An toàn, không có mã độc"
+          },
+          "noData": {
+            "title": "Không Thu Thập Dữ Liệu",
+            "description": "Mọi thứ đều ở trên thiết bị"
+          },
+          "privacy": {
+            "title": "Ưu Tiên Riêng Tư",
+            "description": "Không gì rời khỏi điện thoại"
+          }
+        }
+      },
+      "permission": {
+        "title": "Cài đặt",
+        "subtitle": "Cấp quyền để bật quét nhanh",
+        "overlay": {
+          "title": "Hiển thị overlay",
+          "description": "Hiển thị nút nổi trên màn hình"
+        },
+        "accessibility": {
+          "title": "Accessibility",
+          "description": "Phát hiện nội dung trong ứng dụng",
+          "dialog": {
+            "title": "Bật Dịch Vụ",
+            "message": "Tìm ShieldNet trong cài đặt accessibility và bật lên. Bấm Xong khi hoàn tất."
+          }
+        },
+        "selectApps": {
+          "title": "Chọn Ứng Dụng Giám Sát",
+          "description": "Chọn ứng dụng nào sẽ hiển thị nút nổi"
+        },
+        "grantButton": "Bật",
+        "selectButton": "Chọn Ứng Dụng",
+        "allGranted": "Đã cấp tất cả quyền! Bây giờ bạn có thể chọn ứng dụng để giám sát."
+      }
+    },
+    "control": {
+      "title": "Điều khiển Bubble",
+      "status": {
+        "active": "Đang bật",
+        "inactive": "Đang tắt"
+      },
+      "description": {
+        "active": "Nút bảo mật đang hoạt động và sẽ hiển thị trong các ứng dụng được bảo vệ.",
+        "inactive": "Bubble đang tắt. Bật để quét nhanh trong ứng dụng."
+      },
+      "button": {
+        "start": "Bắt đầu",
+        "stop": "Dừng"
+      },
+      "howItWorks": {
+        "title": "Cách hoạt động",
+        "tap": {
+          "title": "Bấm để quét",
+          "description": "Bấm vào bubble để bắt đầu quét nhanh"
+        },
+        "move": {
+          "title": "Kéo để di chuyển",
+          "description": "Kéo bubble đến vị trí mong muốn"
+        },
+        "scan": {
+          "title": "Quét nhanh",
+          "description": "Bubble mở popup quét đơn giản"
+        }
+      },
+      "privacy": {
+        "note": "Chúng tôi chỉ quét tên ứng dụng và nội dung trên thiết bị; không thu thập dữ liệu."
+      },
+      "toast": {
+        "started": "Bubble đã bật",
+        "stopped": "Bubble đã tắt",
+        "error": "Có lỗi xảy ra với bubble"
+      }
+    },
+    "settings": {
+      "title": "Cài đặt Bubble",
+      "confirmReset": "Xác nhận đặt lại",
+      "resetMessage": "Bạn có chắc chắn muốn đặt lại tất cả cài đặt về mặc định? Hành động này không thể hoàn tác.",
+      "resetSuccess": "Cài đặt đã được đặt lại về mặc định"
+    },
+    "history": {
+      "title": "Lịch sử Bubble",
+      "confirmDelete": "Xác nhận xóa",
+      "deleteMessage": "Bạn có chắc chắn muốn xóa toàn bộ lịch sử? Hành động này không thể hoàn tác.",
+      "deleteSuccess": "Đã xóa lịch sử thành công",
+      "deleteAllSuccess": "Đã xóa toàn bộ lịch sử"
+    },
+    "whitelist": {
+      "addUrlTitle": "Thêm URL vào danh sách trắng",
+      "addUrlPlaceholder": "Nhập URL để thêm vào danh sách trắng",
+      "confirmDeleteTitle": "Xác nhận xóa",
+      "confirmDeleteMessage": "Bạn có chắc chắn muốn xóa URL này khỏi danh sách trắng?\n\n{url}",
+      "add": "Thêm"
+    }
+  },
+  "link_scanner": {
+    "title": "Quét Link",
+    "status": {
+      "active": "Quét Link Đang Hoạt Động",
+      "inactive": "Quét Link Đang Tắt"
+    },
+    "description": {
+      "active": "Tự động quét các link trong kết quả tìm kiếm Google để phát hiện mối đe dọa.",
+      "inactive": "Bật để được bảo vệ thời gian thực khi tìm kiếm trên Google."
+    },
+    "button": {
+      "enable": "Bật Quét Link",
+      "disable": "Tắt Quét Link"
+    },
+    "setup": {
+      "title": "Cần Cài Đặt"
+    },
+    "permission": {
+      "title": "Quyền Accessibility",
+      "subtitle": "Tìm ShieldNet trong cài đặt accessibility và bật lên. Bấm Tiếp tục khi hoàn tất.",
+      "required": "Cần Quyền",
+      "description": "Quét Link cần quyền accessibility để phát hiện và phân tích các link trong kết quả tìm kiếm Google.",
+      "grant": "Cấp Quyền",
+      "needsAccessibility": "Để cảnh báo link nguy hiểm, ứng dụng cần quyền Accessibility. Vui lòng bật \"ShieldNet Link Interceptor\" trong cài đặt Accessibility."
+    },
+    "settings": {
+      "title": "Cài Đặt",
+      "warning_level": "Mức Cảnh Báo",
+      "notifications": "Hiển Thị Thông Báo",
+      "notifications_desc": "Nhận thông báo khi phát hiện mối đe dọa",
+      "overlay": "Hiển Thị Cảnh Báo Overlay",
+      "overlay_desc": "Hiển thị cảnh báo trực tiếp trên Google Search"
+    },
+    "warning_level": {
+      "dangerous_only": "Chỉ Nguy Hiểm",
+      "dangerous_only_desc": "Chỉ hiển thị cảnh báo cho các link nguy hiểm đã xác nhận",
+      "include_warnings": "Bao Gồm Cảnh Báo",
+      "include_warnings_desc": "Hiển thị cảnh báo cho cả link nguy hiểm và đáng ngờ"
+    },
+    "statistics": {
+      "title": "Thống Kê",
+      "total_scanned": "Tổng Đã Quét",
+      "threats_detected": "Mối Đe Dọa",
+      "safe_links": "Link An Toàn",
+      "avg_scan_time": "Thời Gian Quét TB",
+      "last_scan": "Lần Quét Cuối"
+    },
+    "how_it_works": {
+      "title": "Cách Hoạt Động",
+      "step1": "Phát Hiện Link",
+      "step1_desc": "Tự động tìm các link trong kết quả tìm kiếm Google",
+      "step2": "Phân Tích An Toàn",
+      "step2_desc": "Kiểm tra link với cơ sở dữ liệu mối đe dọa và mẫu",
+      "step3": "Hiển Thị Cảnh Báo",
+      "step3_desc": "Hiển thị cảnh báo overlay cho các link nguy hiểm"
+    },
+    "privacy": {
+      "note": "Quét Link chỉ xử lý URL cục bộ trên thiết bị của bạn. Không thu thập hoặc chia sẻ dữ liệu cá nhân."
+    },
+    "toast": {
+      "enabled": "Đã bật Quét Link",
+      "disabled": "Đã tắt Quét Link",
+      "settings_updated": "Đã cập nhật cài đặt"
+    },
+    "error": {
+      "permission": "Không thể yêu cầu quyền",
+      "toggle": "Không thể bật/tắt quét",
+      "settings": "Không thể cập nhật cài đặt"
+    },
+    "history": {
+      "title": "Lịch sử Link Nguy hiểm",
+      "deleteAll": "Xóa tất cả lịch sử",
+      "confirmDeleteAll": "Xóa tất cả lịch sử?",
+      "confirmDeleteAllMessage": "Bạn có chắc muốn xóa tất cả lịch sử link nguy hiểm? Hành động này không thể hoàn tác.",
+      "serviceStatus": "Service đang chạy: {status}",
+      "databaseSize": "Link nguy hiểm trong DB: {count}",
+      "warningStatus": "Cảnh báo được kích hoạt: {status}",
+      "serviceNotRunning": "❌ Service chưa chạy!\n\nVui lòng bật quyền Accessibility cho \"ShieldNet Link Interceptor\".",
+      "noData": "⚠️ Chưa có dữ liệu!\n\nVui lòng tạo dữ liệu demo trong \"Lịch sử Link Nguy hiểm\".",
+      "yes": "Có",
+      "no": "Không"
+    }
+  },
+  "app_protection": {
+    "title": "Bảo vệ Ứng dụng",
+    "selectApps": "Chọn Ứng dụng Bảo vệ",
+    "chooseApps": "Chọn ứng dụng để bảo vệ",
+    "configuration": "Cấu hình"
+  },
+  "permissions": {
+    "overlay": {
+      "title": "Hiển thị trên các ứng dụng khác",
+      "description": "Hiển thị nút nổi trên màn hình"
+    },
+    "accessibility": {
+      "title": "Dịch vụ Accessibility",
+      "description": "Phát hiện nội dung trong ứng dụng"
+    }
+  },
+  "errors": {
+    "accessibilityServiceNotEnabled": {
+      "title": "Cần Dịch vụ Accessibility",
+      "description": "ShieldNet cần quyền accessibility để quét link nguy hiểm theo thời gian thực.",
+      "actions": [
+        "Vào Cài đặt > Accessibility",
+        "Tìm \"ShieldNet\" trong danh sách",
+        "Bật dịch vụ accessibility",
+        "Quay lại ứng dụng và thử lại"
+      ]
+    },
+    "overlayPermissionDenied": {
+      "title": "Cần Quyền Overlay",
+      "description": "ShieldNet cần quyền hiển thị cảnh báo overlay khi phát hiện link nguy hiểm.",
+      "actions": [
+        "Vào Cài đặt > Ứng dụng > Quyền đặc biệt",
+        "Chọn \"Hiển thị trên ứng dụng khác\"",
+        "Tìm ShieldNet và bật lên",
+        "Quay lại ứng dụng"
+      ]
+    },
+    "networkConnection": {
+      "title": "Vấn đề Kết nối Mạng",
+      "description": "ShieldNet không thể kết nối với dịch vụ bảo mật. Bảo vệ cục bộ vẫn hoạt động.",
+      "actions": [
+        "Kiểm tra kết nối internet",
+        "Thử chuyển đổi giữa WiFi và dữ liệu di động",
+        "Đợi một chút và thử lại"
+      ]
+    },
+    "connectionProblem": {
+      "title": "Vấn đề Kết nối",
+      "description": "Không thể kết nối với dịch vụ bảo mật. Thiết bị có thể đang offline.",
+      "actions": [
+        "Kiểm tra kết nối internet",
+        "Đảm bảo bạn đã kết nối WiFi hoặc dữ liệu di động",
+        "Thử lại sau vài phút"
+      ]
+    },
+    "unexpectedError": {
+      "title": "Lỗi Không Mong Muốn",
+      "description": "Có lỗi xảy ra, nhưng ShieldNet vẫn bảo vệ bạn với kiểm tra bảo mật cục bộ.",
+      "actions": [
+        "Thử lại thao tác",
+        "Khởi động lại ứng dụng nếu vấn đề tiếp tục",
+        "Liên hệ hỗ trợ nếu vấn đề vẫn tiếp diễn"
+      ]
+    },
+    "detailedSteps": {
+      "openSettings": {
+        "title": "Mở Cài đặt Android",
+        "description": "Bấm vào ứng dụng Cài đặt trên thiết bị"
+      },
+      "findAccessibility": {
+        "title": "Tìm Accessibility",
+        "description": "Cuộn xuống và bấm \"Accessibility\" hoặc dùng chức năng tìm kiếm"
+      },
+      "locateShieldNet": {
+        "title": "Tìm ShieldNet",
+        "description": "Tìm \"ShieldNet\" trong danh sách dịch vụ accessibility"
+      },
+      "enableService": {
+        "title": "Bật Dịch vụ",
+        "description": "Bấm vào ShieldNet và bật công tắc"
+      },
+      "confirmPermission": {
+        "title": "Xác nhận Quyền",
+        "description": "Bấm \"OK\" hoặc \"Cho phép\" khi được hỏi về quyền dịch vụ"
+      },
+      "navigateToApps": {
+        "title": "Điều hướng đến Ứng dụng",
+        "description": "Tìm và bấm \"Ứng dụng\" hoặc \"Quản lý ứng dụng\""
+      },
+      "specialAccess": {
+        "title": "Quyền Đặc biệt",
+        "description": "Tìm \"Quyền đặc biệt\" hoặc tùy chọn \"Nâng cao\""
+      },
+      "displayOverOtherApps": {
+        "title": "Hiển thị Trên Ứng dụng Khác",
+        "description": "Bấm \"Hiển thị trên ứng dụng khác\" hoặc \"Cửa sổ cảnh báo hệ thống\""
+      }
+    },
+    "attemptingRecovery": "Đang cố gắng khôi phục..."
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "language": {
+      "title": "Ngôn ngữ",
+      "english": "Tiếng Anh",
+      "vietnamese": "Tiếng Việt",
+      "changed": "Đã thay đổi ngôn ngữ thành công",
+      "changeError": "Không thể thay đổi ngôn ngữ",
+      "loading": "Đang thay đổi ngôn ngữ...",
+      "currentLanguage": "Ngôn ngữ hiện tại",
+      "selectLanguage": "Chọn ngôn ngữ",
+      "systemDefault": "Mặc định hệ thống"
+    },
+    "general": {
+      "title": "Chung",
+      "notifications": "Thông báo",
+      "notificationsDesc": "Bật thông báo ứng dụng",
+      "privacy": "Riêng tư",
+      "privacyDesc": "Cài đặt riêng tư và dữ liệu",
+      "about": "Về ứng dụng",
+      "aboutDesc": "Thông tin ứng dụng và phiên bản"
+    },
+    "advanced": {
+      "title": "Cài đặt nâng cao",
+      "permissions": "Quyền",
+      "permissionsDesc": "Quản lý quyền ứng dụng",
+      "reset": "Đặt lại ứng dụng",
+      "resetDesc": "Đặt lại tất cả cài đặt về mặc định",
+      "debug": "Chế độ Debug",
+      "debugDesc": "Bật ghi log debug"
+    }
+  },
+  "scan": {
+    "loading": {
+      "scanning": "Đang quét...",
+      "analyzingUrl": "Đang phân tích URL...",
+      "checkingSafety": "Đang kiểm tra an toàn...",
+      "deepScanning": "Đang quét sâu trang web...",
+      "assessingDanger": "Đang đánh giá mức độ nguy hiểm...",
+      "compilingResults": "Đang tổng hợp kết quả...",
+      "verifyingSource": "Đang xác minh nguồn...",
+      "checkingHistory": "Đang kiểm tra lịch sử...",
+      "analyzingContent": "Đang phân tích nội dung..."
+    },
+    "results": {
+      "copyResults": "Sao chép Kết quả",
+      "dangerous": "NGUY HIỂM - Phát hiện lừa đảo",
+      "warning": "CẢNH BÁO - Cần thận trọng",
+      "safe": "AN TOÀN - Website uy tín",
+      "evidence": {
+        "dangerousKeyword": "Phát hiện từ khóa nguy hiểm: \"{keyword}\"",
+        "obviousScam": "Nội dung có dấu hiệu lừa đảo rõ ràng",
+        "fakeWebsite": "Có thể là trang web giả mạo hoặc phishing",
+        "warningKeyword": "Phát hiện từ khóa cần chú ý: \"{keyword}\"",
+        "strongAdvertising": "Nội dung có tính chất quảng cáo mạnh",
+        "marketingTactic": "Có thể là chiêu trò marketing lôi kéo",
+        "trustedDomain": "Phát hiện domain uy tín: \"{domain}\"",
+        "trustedWebsite": "Thuộc danh sách website được tin cậy",
+        "noScamSigns": "Không có dấu hiệu lừa đảo"
+      }
+    }
+  }
+}

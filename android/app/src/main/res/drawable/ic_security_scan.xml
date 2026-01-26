@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Security with magnifying glass - using app primary color -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5l-9,-4z"/>
+    <path
+        android:fillColor="#00BFA5"
+        android:pathData="M15.5,12h-0.79l-0.28,-0.27C15.41,10.59 16,9.11 16,7.5 16,5.01 13.99,3 11.5,3S7,5.01 7,7.5 9.01,12 11.5,12c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l3,2.99L20.49,13l-2.99,-3zM11.5,10C10.12,10 9,8.88 9,7.5S10.12,5 11.5,5 14,6.12 14,7.5 12.88,10 11.5,10z"/>
+</vector>

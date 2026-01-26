@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/safety_warning_light" />
+    <stroke android:width="@dimen/safety_stroke_width" android:color="@color/background_primary" />
+    <size android:width="@dimen/safety_badge_size" android:height="@dimen/safety_badge_size" />
+</shape>

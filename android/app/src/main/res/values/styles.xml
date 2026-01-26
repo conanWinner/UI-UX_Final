@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launch Theme for Light Mode -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+    </style>
+    
+    <!-- Normal Theme for Light Mode -->
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">?android:colorBackground</item>
+    </style>
+
+    <!-- Base Application Theme -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorPrimaryDark">@color/primary_dark</item>
+        <item name="colorAccent">@color/primary_light</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:windowBackground">@color/background_primary</item>
+    </style>
+
+    <!-- Popup Styles -->
+    <style name="PopupTheme">
+        <item name="android:background">@drawable/popup_background</item>
+        <item name="android:elevation">12dp</item>
+        <item name="android:padding">20dp</item>
+    </style>
+
+    <!-- Text Styles -->
+    <style name="TextAppearance.Popup.Title">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.Popup.Subtitle">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.Section.Title">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.Analysis.Title">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.Body.Primary">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+
+    <style name="TextAppearance.Body.Secondary">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:lineSpacingExtra">1dp</item>
+    </style>
+
+    <style name="TextAppearance.Caption">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/text_tertiary</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.URL">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textIsSelectable">true</item>
+    </style>
+
+    <!-- Safety Status Styles -->
+    <style name="SafetyStatus.Safe">
+        <item name="android:textColor">@color/safety_safe</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="SafetyStatus.Warning">
+        <item name="android:textColor">@color/safety_warning</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="SafetyStatus.Danger">
+        <item name="android:textColor">@color/safety_danger</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="SafetyStatus.Unknown">
+        <item name="android:textColor">@color/safety_unknown</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <!-- Safety Description Styles -->
+    <style name="SafetyDescription.Safe">
+        <item name="android:textColor">@color/safety_safe_light</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="SafetyDescription.Warning">
+        <item name="android:textColor">@color/safety_warning_light</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="SafetyDescription.Danger">
+        <item name="android:textColor">@color/safety_danger_light</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="SafetyDescription.Unknown">
+        <item name="android:textColor">@color/safety_unknown_light</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- Button Styles -->
+    <style name="Button.Primary">
+        <item name="android:background">@color/button_primary</item>
+        <item name="android:textColor">@color/text_on_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingVertical">12dp</item>
+        <item name="android:elevation">2dp</item>
+    </style>
+
+    <style name="Button.Secondary">
+        <item name="android:background">@color/button_secondary</item>
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingVertical">8dp</item>
+    </style>
+
+    <style name="Button.Details" parent="Button.Secondary">
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:minWidth">64dp</item>
+    </style>
+
+    <!-- Card Styles -->
+    <style name="Card.Analysis">
+        <item name="android:background">@color/background_primary</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:elevation">2dp</item>
+    </style>
+
+    <!-- Safety Background Styles -->
+    <style name="SafetyBackground.Safe">
+        <item name="android:background">@color/safety_safe_background</item>
+        <item name="android:padding">16dp</item>
+    </style>
+
+    <style name="SafetyBackground.Warning">
+        <item name="android:background">@color/safety_warning_background</item>
+        <item name="android:padding">16dp</item>
+    </style>
+
+    <style name="SafetyBackground.Danger">
+        <item name="android:background">@color/safety_danger_background</item>
+        <item name="android:padding">16dp</item>
+    </style>
+
+    <style name="SafetyBackground.Unknown">
+        <item name="android:background">@color/safety_unknown_background</item>
+        <item name="android:padding">16dp</item>
+    </style>
+
+    <!-- Accessibility Styles -->
+    <style name="Accessible.TouchTarget">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+    </style>
+
+    <style name="Accessible.Text">
+        <item name="android:textSize">16sp</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+    </style>
+
+    <!-- Layout Styles -->
+    <style name="Layout.Section">
+        <item name="android:layout_marginBottom">20dp</item>
+    </style>
+
+    <style name="Layout.SectionContent">
+        <item name="android:layout_marginStart">24dp</item>
+        <item name="android:layout_marginTop">8dp</item>
+    </style>
+
+    <!-- Icon Styles -->
+    <style name="Icon.Safety">
+        <item name="android:layout_width">16dp</item>
+        <item name="android:layout_height">16dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+    </style>
+
+    <style name="Icon.SafetyBadge">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+    </style>
+
+    <!-- Missing Styles - Adding base styles that might be referenced -->
+    <style name="Accessible" parent="Accessible.TouchTarget" />
+    <style name="Button" parent="Button.Primary" />
+    <style name="Card" parent="Card.Analysis" />
+    <style name="Icon" parent="Icon.Safety" />
+    <style name="Layout" parent="Layout.Section" />
+    <style name="SafetyBackground" parent="SafetyBackground.Safe" />
+    <style name="SafetyDescription" parent="SafetyDescription.Safe" />
+    <style name="SafetyStatus" parent="SafetyStatus.Safe" />
+    
+    <!-- TextAppearance base styles -->
+    <style name="TextAppearance" parent="TextAppearance.Body.Primary" />
+    <style name="TextAppearance.Analysis" parent="TextAppearance.Analysis.Title" />
+    <style name="TextAppearance.Body" parent="TextAppearance.Body.Primary" />
+    <style name="TextAppearance.Popup" parent="TextAppearance.Popup.Title" />
+    <style name="TextAppearance.Section" parent="TextAppearance.Section.Title" />
+</resources>

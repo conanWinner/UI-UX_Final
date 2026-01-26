@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    
+    <!-- Modern Shield Shape -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,1L3,5v6c0,5.55 3.84,10.74 9,12c5.16,-1.26 9,-6.45 9,-12V5L12,1z M12,21.94c-4.48,-1.19 -7.86,-5.74 -7.99,-10.94H4V5.69l8,-3.56l8,3.56v5.31h-0.01C19.86,16.2 16.48,20.74 12,21.94z"/>
+    
+    <!-- Checkmark / Scan Pulse Center -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16.6,8.6L10,15.2l-3.6,-3.6L5,13l5,5l8,-8L16.6,8.6z"/>
+</vector>

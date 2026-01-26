@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spacing -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_sm">8dp</dimen>
+    <dimen name="spacing_md">12dp</dimen>
+    <dimen name="spacing_lg">16dp</dimen>
+    <dimen name="spacing_xl">20dp</dimen>
+    <dimen name="spacing_xxl">24dp</dimen>
+    <dimen name="spacing_xxxl">32dp</dimen>
+
+    <!-- Popup Dimensions -->
+    <dimen name="popup_min_width">320dp</dimen>
+    <dimen name="popup_max_width">400dp</dimen>
+    <dimen name="popup_max_height">500dp</dimen>
+    <dimen name="popup_padding">20dp</dimen>
+    <dimen name="popup_elevation">12dp</dimen>
+    <dimen name="popup_corner_radius">8dp</dimen>
+
+    <!-- Touch Targets (Accessibility) -->
+    <dimen name="touch_target_min">48dp</dimen>
+    <dimen name="touch_target_recommended">56dp</dimen>
+
+    <!-- Icon Sizes -->
+    <dimen name="icon_xs">16dp</dimen>
+    <dimen name="icon_sm">20dp</dimen>
+    <dimen name="icon_md">24dp</dimen>
+    <dimen name="icon_lg">32dp</dimen>
+    <dimen name="icon_xl">48dp</dimen>
+
+    <!-- Text Sizes -->
+    <dimen name="text_xs">10sp</dimen>
+    <dimen name="text_sm">12sp</dimen>
+    <dimen name="text_md">14sp</dimen>
+    <dimen name="text_lg">16sp</dimen>
+    <dimen name="text_xl">18sp</dimen>
+    <dimen name="text_xxl">20sp</dimen>
+    <dimen name="text_xxxl">24sp</dimen>
+
+    <!-- Card and Container Dimensions -->
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="card_margin">12dp</dimen>
+    <dimen name="card_elevation">2dp</dimen>
+    <dimen name="card_corner_radius">4dp</dimen>
+
+    <!-- List Item Dimensions -->
+    <dimen name="list_item_min_height">72dp</dimen>
+    <dimen name="list_item_padding">12dp</dimen>
+    <dimen name="list_item_margin">8dp</dimen>
+
+    <!-- Button Dimensions -->
+    <dimen name="button_height">48dp</dimen>
+    <dimen name="button_padding_horizontal">16dp</dimen>
+    <dimen name="button_padding_vertical">12dp</dimen>
+    <dimen name="button_elevation">2dp</dimen>
+    <dimen name="button_corner_radius">4dp</dimen>
+
+    <!-- Safety Badge Dimensions -->
+    <dimen name="safety_badge_size">20dp</dimen>
+    <dimen name="safety_icon_size">16dp</dimen>
+    <dimen name="safety_stroke_width">2dp</dimen>
+
+    <!-- RecyclerView Dimensions -->
+    <dimen name="recycler_max_height">300dp</dimen>
+    <dimen name="recycler_item_spacing">8dp</dimen>
+
+    <!-- URL Display -->
+    <dimen name="url_section_padding">16dp</dimen>
+    <dimen name="url_section_margin">20dp</dimen>
+
+    <!-- Analysis Section Dimensions -->
+    <dimen name="analysis_section_margin">12dp</dimen>
+    <dimen name="analysis_content_margin_start">24dp</dimen>
+    <dimen name="analysis_icon_margin_end">8dp</dimen>
+
+    <!-- Recommendations Section -->
+    <dimen name="recommendations_padding">16dp</dimen>
+    <dimen name="recommendations_margin_top">20dp</dimen>
+</resources>
