@@ -16,6 +16,7 @@ class LinkScanManager(private val context: Context) {
     }
     
     private val screenScanner = ScreenTextScanner()
+    // Note: apiService and dangerousLinkDatabase kept for backward compatibility with FloatingBubbleService
     private val apiService = LinkSafetyApiService()
     private val dangerousLinkDatabase = DangerousLinkDatabase(context)
     
@@ -30,19 +31,77 @@ class LinkScanManager(private val context: Context) {
     }
     
     /**
+     * Scan screen for both content and links, then analyze safety
+     * This is the new primary method for comprehensive analysis
+     */
+    fun scanContentAndLinks(): Map<String, Any?> {
+        return try {
+            android.util.Log.d(TAG, "🔍 Starting combined content and links scan...")
+            
+            // Get root node from UnifiedAccessibilityService
+            val rootNode = UnifiedAccessibilityService.getInstance()?.rootInActiveWindow
+            
+            if (rootNode == null) {
+                android.util.Log.w(TAG, "⚠️ Cannot get root node from UnifiedAccessibilityService")
+                return mapOf(
+                    "success" to false,
+                    "error" to "UnifiedAccessibilityService not available",
+                    "urls" to emptyList<String>(),
+                    "content" to "",
+                    "contextAroundLinks" to ""
+                )
+            }
+            
+            // Scan for full content (text + links)
+            val fullContentResult = screenScanner.scanScreenForFullContent(rootNode)
+            
+            android.util.Log.d(TAG, "📊 Combined scan results:")
+            android.util.Log.d(TAG, "   Full text length: ${fullContentResult.fullText.length}")
+            android.util.Log.d(TAG, "   Links found: ${fullContentResult.links.size}")
+            android.util.Log.d(TAG, "   Context around links: ${fullContentResult.contextAroundLinks.length}")
+            
+            // Log each URL with its context
+            fullContentResult.links.forEachIndexed { index, scannedLink ->
+                android.util.Log.d(TAG, "🔗 URL ${index + 1}:")
+                android.util.Log.d(TAG, "   📍 URL: ${scannedLink.url}")
+                android.util.Log.d(TAG, "   📝 Context: ${scannedLink.context}")
+                android.util.Log.d(TAG, "   📐 Position: ${scannedLink.position}")
+            }
+            
+            // Return data for Flutter to analyze
+            mapOf(
+                "success" to true,
+                "urls" to fullContentResult.links.map { it.url },
+                "content" to fullContentResult.contextAroundLinks, // Use context around links for analysis
+                "fullText" to fullContentResult.fullText,
+                "textWithoutLinks" to fullContentResult.textWithoutLinks
+            )
+            
+        } catch (e: Exception) {
+            android.util.Log.e(TAG, "❌ Error in combined scan: ${e.message}", e)
+            mapOf(
+                "success" to false,
+                "error" to e.message,
+                "urls" to emptyList<String>(),
+                "content" to "",
+                "contextAroundLinks" to ""
+            )
+        }
+    }
+    /**
      * Scan screen for URLs only (without API checking)
-     * This method only extracts URLs and returns them to Flutter
-     * Flutter will handle the API safety checking
+     * This method is kept for backward compatibility and specific use cases
+     * For combined analysis, use scanContentAndLinks() instead
      */
     fun scanScreenForUrlsOnly(): List<String> {
         return try {
             android.util.Log.d(TAG, "🔍 Scanning screen for URLs only...")
             
-            // Get root node from AccessibilityService
-            val rootNode = AppSwitchAccessibilityService.getInstance()?.rootInActiveWindow
+            // Get root node from UnifiedAccessibilityService
+            val rootNode = UnifiedAccessibilityService.getInstance()?.rootInActiveWindow
             
             if (rootNode == null) {
-                android.util.Log.w(TAG, "⚠️ Cannot get root node from AccessibilityService")
+                android.util.Log.w(TAG, "⚠️ Cannot get root node from UnifiedAccessibilityService")
                 return emptyList()
             }
             
@@ -51,8 +110,13 @@ class LinkScanManager(private val context: Context) {
             val urls = scannedLinks.map { it.url }
             
             android.util.Log.d(TAG, "📊 Found ${urls.size} URLs on screen")
-            urls.forEach { url ->
-                android.util.Log.d(TAG, "  - $url")
+            
+            // Log each URL with its context
+            scannedLinks.forEachIndexed { index, scannedLink ->
+                android.util.Log.d(TAG, "🔗 URL ${index + 1}:")
+                android.util.Log.d(TAG, "   📍 URL: ${scannedLink.url}")
+                android.util.Log.d(TAG, "   📝 Context: ${scannedLink.context}")
+                android.util.Log.d(TAG, "   📐 Position: ${scannedLink.position}")
             }
             
             urls
@@ -64,118 +128,12 @@ class LinkScanManager(private val context: Context) {
     }
     
     /**
-     * Check URLs safety asynchronously and return results
-     * 
-     * NOTE: This method is deprecated as API checking is now handled by Flutter
-     * Kept for backward compatibility or future use
-     */
-    @Deprecated("API checking is now handled by Flutter SecurityAnalyzer")
-    private fun checkUrlsSafetyAsync(
-        scannedLinks: List<ScreenTextScanner.ScannedLink>,
-        callback: ScanResultCallback
-    ) {
-        try {
-            android.util.Log.d(TAG, "🌐 Starting API safety check for ${scannedLinks.size} links...")
-            
-            val urls = scannedLinks.map { it.url }
-            
-            // Call API service (blocking call in background thread)
-            val apiResults = kotlinx.coroutines.runBlocking {
-                apiService.checkUrlsSafety(urls)
-            }
-            
-            android.util.Log.d(TAG, "✅ API check completed, got ${apiResults.size} results")
-            
-            // Convert to LinkScanResult
-            val linkScanResults = convertToLinkScanResults(scannedLinks, apiResults)
-            
-            // Save dangerous links to database
-            saveDangerousLinksToDatabase(linkScanResults)
-            
-            // Return results on main thread
-            Handler(Looper.getMainLooper()).post {
-                callback.onScanCompleted(linkScanResults)
-            }
-            
-        } catch (e: Exception) {
-            android.util.Log.e(TAG, "❌ Error in API safety check: ${e.message}", e)
-            
-            // Return error on main thread
-            Handler(Looper.getMainLooper()).post {
-                callback.onScanFailed("Lỗi kiểm tra API: ${e.message}")
-            }
-        }
-    }
-    
-    /**
-     * Convert scanned links and API results to LinkScanResult objects
-     */
-    private fun convertToLinkScanResults(
-        scannedLinks: List<ScreenTextScanner.ScannedLink>,
-        apiResults: List<LinkSafetyApiService.SafetyCheckResult>
-    ): List<LinkScanResult> {
-        val linkScanResults = mutableListOf<LinkScanResult>()
-        
-        scannedLinks.forEach { scannedLink ->
-            val apiResult = apiResults.find { it.url == scannedLink.url }
-            
-            if (apiResult != null) {
-                val linkResult = LinkScanResult(
-                    url = scannedLink.url,
-                    context = scannedLink.context,
-                    isSafe = apiResult.isSafe,
-                    riskLevel = apiResult.riskLevel,
-                    position = SerializableRect(scannedLink.position)
-                )
-                linkScanResults.add(linkResult)
-                
-                android.util.Log.d(TAG, "📊 Converted: ${scannedLink.url} -> ${if (apiResult.isSafe) "SAFE" else "DANGEROUS"}")
-                android.util.Log.d(TAG, "   Reason: ${apiResult.reason}")
-            } else {
-                android.util.Log.w(TAG, "⚠️ No API result for: ${scannedLink.url}")
-                
-                // Create fallback result
-                val fallbackResult = LinkScanResult(
-                    url = scannedLink.url,
-                    context = scannedLink.context,
-                    isSafe = false,
-                    riskLevel = LinkScanResult.RISK_DANGEROUS,
-                    position = SerializableRect(scannedLink.position)
-                )
-                linkScanResults.add(fallbackResult)
-            }
-        }
-        
-        return linkScanResults
-    }
-    
-    /**
-     * Save dangerous links to database for history tracking
-     */
-    private fun saveDangerousLinksToDatabase(linkScanResults: List<LinkScanResult>) {
-        try {
-            android.util.Log.d(TAG, "💾 Saving scan results to database...")
-            
-            // Get current app package name (if available)
-            val currentApp = getCurrentAppPackage()
-            
-            // Save to database (only dangerous/warning links will be stored)
-            dangerousLinkDatabase.saveDangerousLinks(linkScanResults, currentApp)
-            
-            android.util.Log.d(TAG, "✅ Scan results saved to database")
-            
-        } catch (e: Exception) {
-            android.util.Log.e(TAG, "❌ Error saving to database: ${e.message}", e)
-        }
-    }
-    
-    /**
      * Get current app package name (best effort)
      */
     private fun getCurrentAppPackage(): String {
         return try {
-            // Try to get from AccessibilityService
-            val accessibilityService = AppSwitchAccessibilityService.getInstance()
+            // Try to get from UnifiedAccessibilityService
+            val accessibilityService = UnifiedAccessibilityService.getInstance()
             accessibilityService?.getCurrentAppPackage() ?: ""
         } catch (e: Exception) {
             android.util.Log.w(TAG, "Could not get current app package: ${e.message}")

@@ -28,6 +28,7 @@ class FloatingBubbleService : Service() {
     private var bubbleView: View? = null
     private var popupView: View? = null
     private var isPopupShowing = false
+    private var isDismissing = false // Track dismiss state to prevent multiple calls
     private var isBubbleVisible = false
     private var bubbleParams: WindowManager.LayoutParams? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -168,8 +169,8 @@ class FloatingBubbleService : Service() {
         notificationManager = ScanNotificationManager(this)
         scanResultPopup = ScanResultPopup(this, windowManager)
         linkScanManager = LinkScanManager(this)
-        scanResultHandler = ScanResultHandler(this)
         dangerousLinkDatabase = DangerousLinkDatabase(this)
+        scanResultHandler = ScanResultHandler(this, dangerousLinkDatabase)
         android.util.Log.d("FloatingBubble", "✅ Managers initialized")
 
         val inflater = LayoutInflater.from(this)
@@ -435,8 +436,8 @@ class FloatingBubbleService : Service() {
      * Fallback: Only check every 30s if AccessibilityService not responding
      */
     private fun startMonitoringForegroundApp() {
-        // Setup listener from AccessibilityService - PRIMARY METHOD
-        AppSwitchAccessibilityService.setOnPackageChangeListener {
+        // Setup listener from UnifiedAccessibilityService - PRIMARY METHOD
+        UnifiedAccessibilityService.setOnPackageChangeListener {
             android.util.Log.d("FloatingBubble", "🔄 App changed (from AccessibilityService) → checking visibility")
             lastAccessibilityEventTime = System.currentTimeMillis()
             checkAndUpdateBubbleVisibilityDebounced()
@@ -471,7 +472,7 @@ class FloatingBubbleService : Service() {
     private fun stopMonitoringForegroundApp() {
         handler.removeCallbacksAndMessages(null)
         fallbackCheckRunnable?.let { handler.removeCallbacks(it) }
-        AppSwitchAccessibilityService.clearOnPackageChangeListener()
+        UnifiedAccessibilityService.clearOnPackageChangeListener()
         android.util.Log.d("FloatingBubble", "🛑 Monitoring stopped")
     }
 
@@ -498,9 +499,9 @@ class FloatingBubbleService : Service() {
             try {
                 lastCheckTime = System.currentTimeMillis()
 
-                // Prioritize AccessibilityService for real-time accuracy
-                val currentPackage = AppSwitchAccessibilityService.getCurrentPackage()
-                    ?: getCurrentForegroundApp() // Fallback if AccessibilityService not active
+                // Prioritize UnifiedAccessibilityService for real-time accuracy
+                val currentPackage = UnifiedAccessibilityService.getCurrentPackage()
+                    ?: getCurrentForegroundApp() // Fallback if UnifiedAccessibilityService not active
 
                 val protectedApps = getProtectedAppsFromStorage()
 
@@ -687,8 +688,46 @@ class FloatingBubbleService : Service() {
             return
         }
 
+        android.util.Log.d("FloatingBubble", "👆 Long press detected, checking app protection...")
+        
+        // Small delay to ensure app package is updated if user just switched apps
+        Handler(Looper.getMainLooper()).postDelayed({
+            checkAppProtectionAndStartScan()
+        }, 100) // 100ms delay to ensure app detection is accurate
+    }
+    
+    /**
+     * Check if current app is protected and start scan if allowed
+     */
+    private fun checkAppProtectionAndStartScan() {
+        // Force refresh current app package to ensure accuracy
+        android.util.Log.d("FloatingBubble", "🔄 Checking current app protection status...")
+        
+        // Check if current app is in protected apps list before starting scan
+        val currentAppPackage = getCurrentAppPackage()
+        val protectedApps = getProtectedAppsFromStorage()
+        
+        android.util.Log.d("FloatingBubble", "🔍 Protection check details:")
+        android.util.Log.d("FloatingBubble", "   Current app: '$currentAppPackage'")
+        android.util.Log.d("FloatingBubble", "   Protected apps count: ${protectedApps.size}")
+        android.util.Log.d("FloatingBubble", "   Protected apps: ${protectedApps.joinToString(", ")}")
+        
+        if (protectedApps.isEmpty()) {
+            android.util.Log.w("FloatingBubble", "⚠️ No protected apps configured - ignoring scan request")
+            return
+        }
+        
+        if (!protectedApps.contains(currentAppPackage)) {
+            android.util.Log.i("FloatingBubble", "ℹ️ Current app '$currentAppPackage' is not protected - ignoring scan request")
+            
+            // Show brief visual feedback that app is not protected
+            showAppNotProtectedFeedback()
+            return
+        }
+
+        // App is protected, proceed with scan
         isScanning = true
-        android.util.Log.d("FloatingBubble", "🔒 Link scan started, bubble locked")
+        android.util.Log.d("FloatingBubble", "🔒 Link scan started for protected app '$currentAppPackage', bubble locked")
 
         // Clear previous results
         currentScanResults = emptyList()
@@ -714,7 +753,7 @@ class FloatingBubbleService : Service() {
         android.util.Log.d("FloatingBubble", "🔍 Starting URL scan with LinkScanManager...")
         
         try {
-            // Step 1: Get URLs from screen using new method
+            // Get URLs from screen using new method
             val urls = linkScanManager.scanScreenForUrlsOnly()
             
             if (urls.isNotEmpty()) {
@@ -744,7 +783,7 @@ class FloatingBubbleService : Service() {
                     android.util.Log.d("FloatingBubble", "📊 API check completed: ${linkResults.size} results")
                     
                     // Process results using handler
-                    scanResultHandler.handleScanSuccess(linkResults, object : ScanResultHandler.ResultCallback {
+                    scanResultHandler.handleScanSuccess(linkResults, getCurrentAppPackage(), object : ScanResultHandler.ResultCallback {
                         override fun onResultsProcessed(results: List<LinkScanResult>) {
                             android.util.Log.d("FloatingBubble", "📊 API results processed successfully")
                         }
@@ -781,7 +820,7 @@ class FloatingBubbleService : Service() {
             currentScanResults = demoResults
             lastScanTime = System.currentTimeMillis()
             
-            scanResultHandler.handleFallbackToDemo(demoResults, e.message ?: "Unknown error", object : ScanResultHandler.ResultCallback {
+            scanResultHandler.handleFallbackToDemo(demoResults, e.message ?: "Unknown error", getCurrentAppPackage(), object : ScanResultHandler.ResultCallback {
                 override fun onResultsProcessed(results: List<LinkScanResult>) {
                     android.util.Log.d("FloatingBubble", "📊 Demo results processed")
                 }
@@ -855,31 +894,56 @@ class FloatingBubbleService : Service() {
                 val response = connection.inputStream.bufferedReader().use { it.readText() }
                 android.util.Log.d("FloatingBubble", "📡 API Response: $response")
                 
+                // Log full response content for debugging
+                android.util.Log.d("FloatingBubble", "📋 ========== FULL API RESPONSE ==========")
+                android.util.Log.d("FloatingBubble", response)
+                android.util.Log.d("FloatingBubble", "📋 ========================================")
+                
                 // Parse JSON response
                 val jsonObject = org.json.JSONObject(response)
                 val domain = jsonObject.optString("domain", url)
                 val result = jsonObject.optInt("result", 0)
+                val typeDomain = jsonObject.optString("typeDomain", "")
+                val note = jsonObject.optJSONArray("note")?.let { noteArray ->
+                    (0 until noteArray.length()).map { noteArray.getString(it) }
+                } ?: emptyList()
+                val isActive = jsonObject.optInt("isActive", 1)
+                val lastUpdate = jsonObject.optString("lastUpdate", "")
+                val modelUsed = jsonObject.optString("modelUsed", "")
                 
-                android.util.Log.d("FloatingBubble", "📊 Parsed: domain=$domain, result=$result")
+                android.util.Log.d("FloatingBubble", "📊 Parsed Details:")
+                android.util.Log.d("FloatingBubble", "   - domain: $domain")
+                android.util.Log.d("FloatingBubble", "   - result: $result")
+                android.util.Log.d("FloatingBubble", "   - typeDomain: $typeDomain")
+                android.util.Log.d("FloatingBubble", "   - note: $note")
+                android.util.Log.d("FloatingBubble", "   - isActive: $isActive")
+                android.util.Log.d("FloatingBubble", "   - lastUpdate: $lastUpdate")
+                android.util.Log.d("FloatingBubble", "   - modelUsed: $modelUsed")
                 
                 // Map result to threat level: 0,21 = safe, 1 = dangerous
                 val isSafe = result == 0 || result == 21
                 val threatLevel = if (result == 1) "dangerous" else "safe"
                 val description = when (result) {
-                    0 -> "Domain is safe (result=$result)"
-                    21 -> "Domain is safe - unlicensed news (result=$result)"
-                    1 -> "Domain is dangerous (result=$result)"
-                    else -> "Unknown result code: $result"
+                    0 -> "Domain is safe (result=$result) - Type: $typeDomain"
+                    21 -> "Domain is safe - unlicensed news (result=$result) - Type: $typeDomain"
+                    1 -> "Domain is dangerous (result=$result) - Type: $typeDomain"
+                    else -> "Unknown result code: $result - Type: $typeDomain"
                 }
                 
                 android.util.Log.d("FloatingBubble", "✅ Final result: $threatLevel")
+                android.util.Log.d("FloatingBubble", "📝 Description: $description")
                 
                 return mapOf(
                     "url" to domain,
                     "isSafe" to isSafe,
                     "threatLevel" to threatLevel,
                     "description" to description,
-                    "result" to result
+                    "result" to result,
+                    "typeDomain" to typeDomain,
+                    "note" to note,
+                    "isActive" to isActive,
+                    "lastUpdate" to lastUpdate,
+                    "modelUsed" to modelUsed
                 )
             } else {
                 android.util.Log.w("FloatingBubble", "⚠️ API returned $responseCode")
@@ -928,6 +992,7 @@ class FloatingBubbleService : Service() {
             scanResultHandler.handleFallbackToDemo(
                 demoResults, 
                 "Fallback to demo data",
+                getCurrentAppPackage(),
                 object : ScanResultHandler.ResultCallback {
                     override fun onResultsProcessed(results: List<LinkScanResult>) {
                         android.util.Log.d("FloatingBubble", "📊 Demo results processed")
@@ -1003,14 +1068,32 @@ class FloatingBubbleService : Service() {
             android.util.Log.d("FloatingBubble", "🎨 Links count: ${links.size}")
             android.util.Log.d("FloatingBubble", "🎨 Is popup already showing: $isPopupShowing")
             
-            // Fix: Clean up existing popup first
-            if (isPopupShowing) {
+            // Improved: Clean up existing popup first with proper synchronization
+            if (isPopupShowing && popupView != null) {
                 android.util.Log.d("FloatingBubble", "🧹 Dismissing existing popup first...")
-                dismissPopup()
-                // Wait a bit for cleanup
+                
+                // Set flag to prevent new popup creation during dismiss
+                val wasShowing = isPopupShowing
+                isPopupShowing = false
+                isDismissing = false // Reset dismiss state
+                
+                // Clear existing popup immediately without animation for faster transition
+                try {
+                    popupView?.let { view ->
+                        if (view.parent != null) {
+                            windowManager.removeView(view)
+                        }
+                    }
+                    popupView = null
+                    android.util.Log.d("FloatingBubble", "✅ Existing popup cleared immediately")
+                } catch (e: Exception) {
+                    android.util.Log.e("FloatingBubble", "❌ Error clearing existing popup: ${e.message}")
+                }
+                
+                // Small delay to ensure cleanup is complete
                 Handler(Looper.getMainLooper()).postDelayed({
                     showDetailedLinksPopupInternal(links)
-                }, 200)
+                }, 50) // Reduced delay for faster response
             } else {
                 showDetailedLinksPopupInternal(links)
             }
@@ -1065,12 +1148,20 @@ class FloatingBubbleService : Service() {
             
             android.util.Log.d("FloatingBubble", "🎨 Setting up popup content...")
             
-            // Setup Close Button
+            // Setup Close Button with debounce to prevent multiple rapid clicks
             val closeButton = popupView?.findViewById<android.view.View>(R.id.btn_close_popup)
             android.util.Log.d("FloatingBubble", "🔘 Close button found: ${closeButton != null}")
+            
+            var lastClickTime = 0L
             closeButton?.setOnClickListener {
-                android.util.Log.d("FloatingBubble", "❌ Close button clicked")
-                dismissPopup()
+                val currentTime = System.currentTimeMillis()
+                if (currentTime - lastClickTime > 500) { // 500ms debounce
+                    lastClickTime = currentTime
+                    android.util.Log.d("FloatingBubble", "❌ Close button clicked")
+                    dismissPopup()
+                } else {
+                    android.util.Log.d("FloatingBubble", "⚠️ Close button click ignored (debounce)")
+                }
             }
             
             // Setup Summary Cards
@@ -1109,17 +1200,31 @@ class FloatingBubbleService : Service() {
             android.util.Log.d("FloatingBubble", "📱 Adding popup to WindowManager...")
             windowManager.addView(popupView, params)
             isPopupShowing = true
+            isDismissing = false // Reset dismiss state
             android.util.Log.d("FloatingBubble", "✅ Popup added to WindowManager successfully")
             
-            // Animate entry
-            popupView?.alpha = 0f
-            popupView?.animate()?.alpha(1f)?.setDuration(300)?.start()
-            android.util.Log.d("FloatingBubble", "🎬 Entry animation started")
+            // Smooth entry animation
+            popupView?.apply {
+                alpha = 0f
+                scaleX = 0.9f
+                scaleY = 0.9f
+                
+                animate()
+                    ?.alpha(1f)
+                    ?.scaleX(1f)
+                    ?.scaleY(1f)
+                    ?.setDuration(300)
+                    ?.setInterpolator(android.view.animation.OvershootInterpolator(0.8f))
+                    ?.start()
+            }
+            android.util.Log.d("FloatingBubble", "🎬 Smooth entry animation started")
 
             // Auto dismiss after 30 seconds
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                android.util.Log.d("FloatingBubble", "⏰ Auto dismissing popup after 30s")
-                dismissPopup()
+                if (isPopupShowing) { // Check if still showing before auto dismiss
+                    android.util.Log.d("FloatingBubble", "⏰ Auto dismissing popup after 30s")
+                    dismissPopup()
+                }
             }, 30000)
             
             android.util.Log.d("FloatingBubble", "🎨 ========== POPUP CREATION COMPLETED ==========")
@@ -1282,15 +1387,15 @@ class FloatingBubbleService : Service() {
      */
     private fun requestTextScan() {
         try {
-            android.util.Log.d("FloatingBubble", "🔍 ============> Requesting text scan from AccessibilityService...")
+            android.util.Log.d("FloatingBubble", "🔍 ============> Requesting text scan from UnifiedAccessibilityService...")
 
-            if (AppSwitchAccessibilityService.getInstance() == null) {
-                android.util.Log.w("FloatingBubble", "⚠️ AccessibilityService not available. Please enable it in settings.")
+            if (UnifiedAccessibilityService.getInstance() == null) {
+                android.util.Log.w("FloatingBubble", "⚠️ UnifiedAccessibilityService not available. Please enable it in settings.")
                 return
             }
 
             // Request scan
-            AppSwitchAccessibilityService.requestTextScan()
+            UnifiedAccessibilityService.requestTextScan()
         } catch (e: Exception) {
             android.util.Log.e("FloatingBubble", "❌ Error requesting text scan: ${e.message}", e)
         }
@@ -1410,55 +1515,89 @@ class FloatingBubbleService : Service() {
     }
 
     /**
-     * Close popup
+     * Close popup with smooth animation
      */
     private fun dismissPopup() {
         android.util.Log.d("FloatingBubble", "🗑️ ========== DISMISSING POPUP ==========")
-        android.util.Log.d("FloatingBubble", "🗑️ Is popup showing: $isPopupShowing")
+        android.util.Log.d("FloatingBubble", "🗑️ Is popup showing: $isPopupShowing, Is dismissing: $isDismissing")
         android.util.Log.d("FloatingBubble", "🗑️ Popup view: $popupView")
         
-        if (!isPopupShowing) {
-            android.util.Log.d("FloatingBubble", "⚠️ Popup not showing, nothing to dismiss")
+        if (!isPopupShowing || popupView == null || isDismissing) {
+            android.util.Log.d("FloatingBubble", "⚠️ Popup not showing, view is null, or already dismissing - nothing to do")
             return
         }
 
+        // Prevent multiple dismiss calls
+        isDismissing = true
+        isPopupShowing = false
+        
+        // Use main thread handler for smooth animation
         Handler(Looper.getMainLooper()).post {
             try {
-                android.util.Log.d("FloatingBubble", "🎬 Starting dismiss animation...")
+                android.util.Log.d("FloatingBubble", "🎬 Starting smooth dismiss animation...")
                 
-                popupView?.animate()
+                val currentPopupView = popupView
+                if (currentPopupView == null) {
+                    android.util.Log.d("FloatingBubble", "⚠️ Popup view became null during dismiss")
+                    isDismissing = false
+                    return@post
+                }
+                
+                // Clear any existing animations to prevent conflicts
+                currentPopupView.clearAnimation()
+                
+                // Smooth fade out animation
+                currentPopupView.animate()
                     ?.alpha(0f)
-                    ?.translationY(100f)
-                    ?.setDuration(200)
+                    ?.scaleX(0.95f)
+                    ?.scaleY(0.95f)
+                    ?.setDuration(250) // Slightly longer for smoother animation
+                    ?.setInterpolator(android.view.animation.DecelerateInterpolator())
                     ?.withEndAction {
-                        try {
-                            android.util.Log.d("FloatingBubble", "🗑️ Removing popup view from WindowManager...")
-                            popupView?.let { 
-                                windowManager.removeView(it)
-                                android.util.Log.d("FloatingBubble", "✅ Popup view removed successfully")
+                        // Use another handler post to ensure smooth removal
+                        Handler(Looper.getMainLooper()).post {
+                            try {
+                                android.util.Log.d("FloatingBubble", "🗑️ Removing popup view from WindowManager...")
+                                
+                                if (currentPopupView.parent != null) {
+                                    windowManager.removeView(currentPopupView)
+                                    android.util.Log.d("FloatingBubble", "✅ Popup view removed successfully")
+                                } else {
+                                    android.util.Log.d("FloatingBubble", "ℹ️ Popup view already removed from parent")
+                                }
+                                
+                                popupView = null
+                                isDismissing = false
+                                android.util.Log.d("FloatingBubble", "✅ Popup dismissed completely")
+                                
+                            } catch (e: Exception) {
+                                android.util.Log.e("FloatingBubble", "❌ Error removing popup view: ${e.message}", e)
+                                // Reset state anyway
+                                popupView = null
+                                isDismissing = false
                             }
-                            popupView = null
-                            isPopupShowing = false
-                            android.util.Log.d("FloatingBubble", "✅ Popup dismissed completely")
-                        } catch (e: Exception) {
-                            android.util.Log.e("FloatingBubble", "❌ Error removing popup view: ${e.message}", e)
-                            // Reset state anyway
-                            popupView = null
-                            isPopupShowing = false
                         }
                     }
                     ?.start()
                     
             } catch (e: Exception) {
                 android.util.Log.e("FloatingBubble", "❌ Error in dismiss animation: ${e.message}", e)
-                // Force cleanup
-                try {
-                    popupView?.let { windowManager.removeView(it) }
-                } catch (e2: Exception) {
-                    android.util.Log.e("FloatingBubble", "❌ Error in force cleanup: ${e2.message}")
-                }
-                popupView = null
-                isPopupShowing = false
+                
+                // Force cleanup with delay to avoid conflicts
+                Handler(Looper.getMainLooper()).postDelayed({
+                    try {
+                        popupView?.let { view ->
+                            if (view.parent != null) {
+                                windowManager.removeView(view)
+                            }
+                        }
+                    } catch (e2: Exception) {
+                        android.util.Log.e("FloatingBubble", "❌ Error in force cleanup: ${e2.message}")
+                    } finally {
+                        popupView = null
+                        isDismissing = false
+                    }
+                }, 100) // Small delay to avoid conflicts
             }
         }
     }
@@ -1592,12 +1731,47 @@ class FloatingBubbleService : Service() {
     }
     
     /**
+     * Show brief visual feedback when user tries to scan unprotected app
+     */
+    private fun showAppNotProtectedFeedback() {
+        try {
+            // Brief animation to show user action was recognized
+            animateBubbleClick()
+            
+            // Show brief toast-like notification (very short duration)
+            Handler(Looper.getMainLooper()).post {
+                try {
+                    android.widget.Toast.makeText(
+                        this,
+                        "App này chưa được bảo vệ",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                } catch (e: Exception) {
+                    android.util.Log.w("FloatingBubble", "Could not show feedback toast: ${e.message}")
+                }
+            }
+            
+            android.util.Log.d("FloatingBubble", "💬 Showed 'app not protected' feedback to user")
+            
+        } catch (e: Exception) {
+            android.util.Log.w("FloatingBubble", "Error showing app not protected feedback: ${e.message}")
+        }
+    }
+    
+    /**
      * Lấy package name của app hiện tại
+     * Sử dụng cùng logic với checkAndUpdateBubbleVisibilityDebounced để đảm bảo consistency
      */
     private fun getCurrentAppPackage(): String {
         return try {
-            val accessibilityService = AppSwitchAccessibilityService.getInstance()
-            accessibilityService?.getCurrentAppPackage() ?: "unknown"
+            // Prioritize UnifiedAccessibilityService for real-time accuracy
+            val currentPackage = UnifiedAccessibilityService.getCurrentPackage()
+                ?: getCurrentForegroundApp() // Fallback if UnifiedAccessibilityService not active
+                ?: "unknown"
+            
+            android.util.Log.d("FloatingBubble", "📱 Current app package: $currentPackage")
+            return currentPackage
+            
         } catch (e: Exception) {
             android.util.Log.w("FloatingBubble", "Could not get current app package: ${e.message}")
             "unknown"

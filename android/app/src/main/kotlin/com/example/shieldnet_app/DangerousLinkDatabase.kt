@@ -51,7 +51,7 @@ class DangerousLinkDatabase(context: Context) {
     
     /**
      * Save dangerous links from scan results
-     * Only saves dangerous and warning links
+     * Only saves dangerous and warning links, avoiding duplicates
      */
     fun saveDangerousLinks(scanResults: List<LinkScanResult>, appPackage: String = "") {
         try {
@@ -73,20 +73,33 @@ class DangerousLinkDatabase(context: Context) {
             
             // Get existing records
             val existingRecords = getDangerousLinks()
+            val existingUrls = existingRecords.map { it.url }.toSet()
             val newRecords = mutableListOf<DangerousLinkRecord>()
             
-            // Convert to records
+            // Convert to records, but skip duplicates
+            var duplicateCount = 0
             dangerousLinks.forEach { link ->
-                val record = DangerousLinkRecord(
-                    url = link.url,
-                    context = link.context,
-                    riskLevel = link.riskLevel,
-                    detectedAt = dateFormat.format(Date()),
-                    appPackage = appPackage,
-                    reason = getReasonForRiskLevel(link.riskLevel)
-                )
-                newRecords.add(record)
-                android.util.Log.d(TAG, "📝 Saving: ${link.url} (${link.riskLevel})")
+                if (!existingUrls.contains(link.url)) {
+                    val record = DangerousLinkRecord(
+                        url = link.url,
+                        context = link.context,
+                        riskLevel = link.riskLevel,
+                        detectedAt = dateFormat.format(Date()),
+                        appPackage = appPackage,
+                        reason = getReasonForRiskLevel(link.riskLevel)
+                    )
+                    newRecords.add(record)
+                    android.util.Log.d(TAG, "📝 Saving new: ${link.url} (${link.riskLevel})")
+                } else {
+                    duplicateCount++
+                    android.util.Log.d(TAG, "⏭️ Skipping duplicate: ${link.url}")
+                }
+            }
+            
+            if (newRecords.isEmpty()) {
+                android.util.Log.d(TAG, "ℹ️ All ${duplicateCount} dangerous links already exist in history")
+                updateStatistics(scanResults.size, 0, 0)
+                return
             }
             
             // Combine with existing (new ones first)
@@ -95,12 +108,12 @@ class DangerousLinkDatabase(context: Context) {
             // Save to SharedPreferences
             saveRecordsToPrefs(allRecords)
             
-            // Update statistics
-            val dangerousCount = dangerousLinks.count { it.riskLevel == LinkScanResult.RISK_DANGEROUS }
-            val warningCount = dangerousLinks.count { it.riskLevel == LinkScanResult.RISK_WARNING }
+            // Update statistics (only count new records)
+            val dangerousCount = newRecords.count { it.riskLevel == LinkScanResult.RISK_DANGEROUS }
+            val warningCount = newRecords.count { it.riskLevel == LinkScanResult.RISK_WARNING }
             updateStatistics(scanResults.size, dangerousCount, warningCount)
             
-            android.util.Log.d(TAG, "✅ Saved ${newRecords.size} dangerous links. Total stored: ${allRecords.size}")
+            android.util.Log.d(TAG, "✅ Saved ${newRecords.size} new dangerous links (${duplicateCount} duplicates skipped). Total stored: ${allRecords.size}")
             
         } catch (e: Exception) {
             android.util.Log.e(TAG, "❌ Error saving dangerous links: ${e.message}", e)

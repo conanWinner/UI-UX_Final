@@ -181,6 +181,23 @@ class MainActivity : FlutterActivity() {
                 "isBubbleRunning" -> {
                     result.success(isBubbleServiceRunning())
                 }
+                "scanContentAndLinks" -> {
+                    // NEW METHOD: Scan screen for both content and links
+                    try {
+                        val linkScanManager = LinkScanManager(this)
+                        val scanResult = linkScanManager.scanContentAndLinks()
+                        android.util.Log.d("MainActivity", "✅ Combined scan completed for Flutter")
+                        result.success(scanResult)
+                    } catch (e: Exception) {
+                        android.util.Log.e("MainActivity", "❌ Error in combined scan: ${e.message}", e)
+                        result.success(mapOf(
+                            "success" to false,
+                            "error" to e.message,
+                            "urls" to emptyList<String>(),
+                            "content" to ""
+                        ))
+                    }
+                }
                 "scanScreenForUrls" -> {
                     // NEW METHOD: Scan screen for URLs only (no API checking)
                     try {
@@ -230,6 +247,59 @@ class MainActivity : FlutterActivity() {
                     }
 
                     result.success(null)
+                }
+                "initialize" -> {
+                    // Initialize bubble system
+                    try {
+                        // Start the bubble service if not already running
+                        if (!isBubbleServiceRunning()) {
+                            startBubbleService()
+                        }
+                        result.success(true)
+                    } catch (e: Exception) {
+                        android.util.Log.e("MainActivity", "❌ Error initializing bubble: ${e.message}", e)
+                        result.success(false)
+                    }
+                }
+                "showBubble" -> {
+                    // Show bubble - handled by FloatingBubbleService automatically based on protected apps
+                    result.success(true)
+                }
+                "hideBubble" -> {
+                    // Hide bubble - handled by FloatingBubbleService automatically
+                    result.success(true)
+                }
+                "updatePosition" -> {
+                    // Position updates handled by FloatingBubbleService internally
+                    result.success(true)
+                }
+                "updateBubbleState" -> {
+                    // State updates handled by FloatingBubbleService internally
+                    result.success(true)
+                }
+                "isAppMonitoringAvailable" -> {
+                    result.success(isUnifiedAccessibilityServiceEnabled())
+                }
+                "getCurrentForegroundApp" -> {
+                    // This would require additional implementation
+                    result.success(null)
+                }
+                "isProtectedApp" -> {
+                    val packageName = call.argument<String>("packageName") ?: ""
+                    val protectedApps = getSharedPreferences("com.example.shieldnet_app", MODE_PRIVATE)
+                        .getStringSet("protectedApps", emptySet()) ?: emptySet()
+                    result.success(protectedApps.contains(packageName))
+                }
+                "enableBrowserMonitoring" -> {
+                    // Browser monitoring is part of UnifiedAccessibilityService
+                    result.success(isUnifiedAccessibilityServiceEnabled())
+                }
+                "disableBrowserMonitoring" -> {
+                    // Browser monitoring is part of UnifiedAccessibilityService
+                    result.success(true)
+                }
+                "isAccessibilityServiceEnabled" -> {
+                    result.success(isUnifiedAccessibilityServiceEnabled())
                 }
                 else -> result.notImplemented()
             }
@@ -392,7 +462,7 @@ class MainActivity : FlutterActivity() {
 
             when (call.method) {
                 "isLinkInterceptorEnabled" -> {
-                    result.success(isLinkInterceptorServiceEnabled())
+                    result.success(isUnifiedAccessibilityServiceEnabled())
                 }
                 "requestAccessibilityPermission" -> {
                     requestAccessibilityPermission()
@@ -412,9 +482,9 @@ class MainActivity : FlutterActivity() {
                         android.util.Log.d("MainActivity", "🧪 Testing LinkInterceptor with URL: $testUrl")
                         
                         // Kiểm tra service có chạy không
-                        val interceptorService = LinkInterceptorService.getInstance()
-                        if (interceptorService != null) {
-                            android.util.Log.d("MainActivity", "✅ LinkInterceptorService is running")
+                        val unifiedService = UnifiedAccessibilityService.getInstance()
+                        if (unifiedService != null) {
+                            android.util.Log.d("MainActivity", "✅ UnifiedAccessibilityService is running")
                             // Service giờ chỉ log CLICKED_URL khi người dùng click/nhấn giữ vào link
                             result.success(mapOf(
                                 "serviceRunning" to true,
@@ -422,7 +492,7 @@ class MainActivity : FlutterActivity() {
                                 "testUrl" to testUrl
                             ))
                         } else {
-                            android.util.Log.w("MainActivity", "❌ LinkInterceptorService is NOT running")
+                            android.util.Log.w("MainActivity", "❌ UnifiedAccessibilityService is NOT running")
                             result.success(mapOf(
                                 "serviceRunning" to false,
                                 "message" to "Service not running"
@@ -482,8 +552,8 @@ class MainActivity : FlutterActivity() {
         }
 
         // Check for our service in both possible naming formats
-        val serviceName1 = "${packageName}/.AppSwitchAccessibilityService"
-        val serviceName2 = "${packageName}/${packageName}.AppSwitchAccessibilityService"
+        val serviceName1 = "${packageName}/.UnifiedAccessibilityService"
+        val serviceName2 = "${packageName}/${packageName}.UnifiedAccessibilityService"
 
         android.util.Log.d("MainActivity", "Looking for format 1: '$serviceName1'")
         android.util.Log.d("MainActivity", "Looking for format 2: '$serviceName2'")
@@ -536,7 +606,7 @@ class MainActivity : FlutterActivity() {
         return false
     }
 
-    // Link Scanner methods - sử dụng AppSwitchAccessibilityService thay vì LinkScannerAccessibilityService
+    // Link Scanner methods - sử dụng UnifiedAccessibilityService thay vì LinkScannerAccessibilityService
     private fun isLinkScannerServiceEnabled(): Boolean {
         val enabledServices = Settings.Secure.getString(
             contentResolver,
@@ -547,8 +617,8 @@ class MainActivity : FlutterActivity() {
             return false
         }
 
-        val serviceName1 = "${packageName}/.AppSwitchAccessibilityService"
-        val serviceName2 = "${packageName}/${packageName}.AppSwitchAccessibilityService"
+        val serviceName1 = "${packageName}/.UnifiedAccessibilityService"
+        val serviceName2 = "${packageName}/${packageName}.UnifiedAccessibilityService"
 
         return enabledServices.split(":").any {
             val trimmed = it.trim()
@@ -608,8 +678,8 @@ class MainActivity : FlutterActivity() {
         )
     }
 
-    // Link Interceptor methods
-    private fun isLinkInterceptorServiceEnabled(): Boolean {
+    // Unified Accessibility Service methods
+    private fun isUnifiedAccessibilityServiceEnabled(): Boolean {
         val enabledServices = Settings.Secure.getString(
             contentResolver,
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
@@ -619,8 +689,8 @@ class MainActivity : FlutterActivity() {
             return false
         }
 
-        val serviceName1 = "${packageName}/.LinkInterceptorService"
-        val serviceName2 = "${packageName}/${packageName}.LinkInterceptorService"
+        val serviceName1 = "${packageName}/.UnifiedAccessibilityService"
+        val serviceName2 = "${packageName}/${packageName}.UnifiedAccessibilityService"
 
         return enabledServices.split(":").any {
             val trimmed = it.trim()

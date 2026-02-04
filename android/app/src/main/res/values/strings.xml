@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="accessibility_service_description">ShieldNet Accessibility Service</string>
+    <string name="unified_accessibility_service_description">ShieldNet - App Protection &amp; Link Safety Monitor</string>
     <string name="link_scanner_service_description">Scans and detects dangerous links in Google Search results to protect you from phishing, malware, and scam sites.</string>
     <string name="link_interceptor_service_description">Protects you by blocking dangerous links when you click them in any app. Only activates for links that have been previously identified as dangerous.</string>
     

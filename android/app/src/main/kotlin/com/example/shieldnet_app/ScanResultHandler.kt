@@ -1,15 +1,30 @@
 package com.example.shieldnet_app
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
-import android.widget.Toast
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 
 /**
  * Handler for processing and displaying scan results
  */
-class ScanResultHandler(private val context: Context) {
+class ScanResultHandler(
+    private val context: Context,
+    private val dangerousLinkDatabase: DangerousLinkDatabase
+) {
     
     companion object {
         private const val TAG = "ScanResultHandler"
+        private const val CHANNEL_ID = "scan_results"
+        private const val NOTIFICATION_ID = 1001
+    }
+    
+    init {
+        createNotificationChannel()
     }
     
     /**
@@ -25,6 +40,7 @@ class ScanResultHandler(private val context: Context) {
      */
     fun handleScanSuccess(
         linkScanResults: List<LinkScanResult>,
+        appPackage: String = "",
         callback: ResultCallback
     ) {
         try {
@@ -35,11 +51,18 @@ class ScanResultHandler(private val context: Context) {
             val dangerousCount = linkScanResults.count { !it.isSafe }
             val warningCount = linkScanResults.count { it.riskLevel == LinkScanResult.RISK_WARNING }
             
+            // Save dangerous and warning links to database
+            val dangerousResults = linkScanResults.filter { !it.isSafe || it.riskLevel == LinkScanResult.RISK_WARNING }
+            if (dangerousResults.isNotEmpty()) {
+                dangerousLinkDatabase.saveDangerousLinks(dangerousResults, appPackage)
+                android.util.Log.d(TAG, "💾 Saved ${dangerousResults.size} dangerous/warning links to database")
+            }
+            
             // Create summary message
             val message = createSummaryMessage(linkScanResults.size, safeCount, dangerousCount, warningCount)
             
-            // Show toast with results
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            // Show persistent notification instead of toast
+            showScanResultNotification(message, dangerousCount, warningCount)
             
             // Log detailed results
             logDetailedResults(linkScanResults, safeCount, dangerousCount, warningCount)
@@ -62,7 +85,8 @@ class ScanResultHandler(private val context: Context) {
     fun handleNoLinksFound(callback: ResultCallback) {
         val message = "ℹ️ Không tìm thấy link nào trên màn hình hiện tại"
         
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        // Show notification for no links found
+        showInfoNotification(message)
         android.util.Log.d(TAG, "ℹ️ No links found on current screen")
         
         callback.onScanningUnlocked()
@@ -74,7 +98,8 @@ class ScanResultHandler(private val context: Context) {
     fun handleScanError(errorMessage: String, callback: ResultCallback) {
         val message = "❌ $errorMessage"
         
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        // Show error notification
+        showErrorNotification(message)
         android.util.Log.e(TAG, "❌ Scan error: $errorMessage")
         
         callback.onScanningUnlocked()
@@ -86,24 +111,167 @@ class ScanResultHandler(private val context: Context) {
     fun handleFallbackToDemo(
         demoResults: List<LinkScanResult>,
         reason: String,
+        appPackage: String = "",
         callback: ResultCallback
     ) {
         android.util.Log.w(TAG, "⚠️ Using demo data: $reason")
         
-        // Show demo data message
-        Toast.makeText(
-            context,
-            "⚠️ Sử dụng dữ liệu demo: $reason",
-            Toast.LENGTH_SHORT
-        ).show()
+        // Show demo data notification (brief one)
+        showInfoNotification("⚠️ Sử dụng dữ liệu demo: $reason")
         
-        // Process demo results
-        handleScanSuccess(demoResults, callback)
+        // Process demo results (will save to database)
+        handleScanSuccess(demoResults, appPackage, callback)
     }
     
     /**
-     * Create summary message based on scan results
+     * Create notification channel for scan results
      */
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val name = "Kết quả quét link"
+            val descriptionText = "Thông báo kết quả quét link bảo mật"
+            val importance = NotificationManager.IMPORTANCE_HIGH
+            val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
+                description = descriptionText
+                setShowBadge(true)
+            }
+            
+            val notificationManager: NotificationManager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.createNotificationChannel(channel)
+        }
+    }
+    
+    /**
+     * Create PendingIntent to open main app
+     */
+    private fun createAppPendingIntent(): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        return PendingIntent.getActivity(
+            context, 0, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+    
+    /**
+     * Create base notification builder with common settings
+     */
+    private fun createBaseNotificationBuilder(
+        title: String,
+        message: String,
+        icon: Int,
+        priority: Int,
+        color: Int
+    ): NotificationCompat.Builder {
+        return NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(icon)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setPriority(priority)
+            .setColor(color)
+            .setContentIntent(createAppPendingIntent())
+            .setAutoCancel(true)
+            .setOngoing(false)
+    }
+    
+    /**
+     * Handle notification creation errors
+     */
+    private fun handleNotificationError(e: Exception, message: String) {
+        android.util.Log.e(TAG, "❌ Error showing notification: ${e.message}", e)
+        // Log error but don't fallback to toast since we want persistent notifications only
+    }
+    
+    /**
+     * Show persistent notification for scan results
+     */
+    private fun showScanResultNotification(message: String, dangerousCount: Int, warningCount: Int) {
+        try {
+            // Determine notification priority and icon based on results
+            val (priority, icon, color) = when {
+                dangerousCount > 0 -> Triple(
+                    NotificationCompat.PRIORITY_HIGH,
+                    android.R.drawable.ic_dialog_alert,
+                    0xFFE14747.toInt() // Red color
+                )
+                warningCount > 0 -> Triple(
+                    NotificationCompat.PRIORITY_DEFAULT,
+                    android.R.drawable.ic_dialog_info,
+                    0xFFF9BB00.toInt() // Orange color
+                )
+                else -> Triple(
+                    NotificationCompat.PRIORITY_DEFAULT,
+                    android.R.drawable.ic_dialog_info,
+                    0xFF40C58B.toInt() // Green color
+                )
+            }
+            
+            val builder = createBaseNotificationBuilder(
+                "ShieldNet - Kết quả quét",
+                message,
+                icon,
+                priority,
+                color
+            ).setStyle(NotificationCompat.BigTextStyle().bigText(message))
+             .setDefaults(NotificationCompat.DEFAULT_ALL)
+            
+            // Show the notification
+            with(NotificationManagerCompat.from(context)) {
+                notify(NOTIFICATION_ID, builder.build())
+            }
+            
+            android.util.Log.d(TAG, "📱 Scan result notification shown")
+            
+        } catch (e: Exception) {
+            handleNotificationError(e, message)
+        }
+    }
+    
+    /**
+     * Show info notification (for no links found, demo data, etc.)
+     */
+    private fun showInfoNotification(message: String) {
+        try {
+            val builder = createBaseNotificationBuilder(
+                "ShieldNet - Thông tin",
+                message,
+                android.R.drawable.ic_dialog_info,
+                NotificationCompat.PRIORITY_DEFAULT,
+                0xFF2A88F4.toInt() // Blue color
+            )
+            
+            with(NotificationManagerCompat.from(context)) {
+                notify(NOTIFICATION_ID + 1, builder.build())
+            }
+            
+        } catch (e: Exception) {
+            handleNotificationError(e, message)
+        }
+    }
+    
+    /**
+     * Show error notification
+     */
+    private fun showErrorNotification(message: String) {
+        try {
+            val builder = createBaseNotificationBuilder(
+                "ShieldNet - Lỗi",
+                message,
+                android.R.drawable.ic_dialog_alert,
+                NotificationCompat.PRIORITY_HIGH,
+                0xFFE14747.toInt() // Red color
+            )
+            
+            with(NotificationManagerCompat.from(context)) {
+                notify(NOTIFICATION_ID + 2, builder.build())
+            }
+            
+        } catch (e: Exception) {
+            handleNotificationError(e, message)
+        }
+    }
     private fun createSummaryMessage(
         totalCount: Int,
         safeCount: Int,

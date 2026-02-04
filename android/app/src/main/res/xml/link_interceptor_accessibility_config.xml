@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeViewClicked|typeViewLongClicked|typeViewFocused"
-    android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
-    android:canRetrieveWindowContent="true"
-    android:description="@string/link_interceptor_service_description"
-    android:notificationTimeout="100"
-    android:packageNames="com.android.chrome,com.google.android.apps.messaging,com.whatsapp,com.facebook.katana,com.instagram.android,com.twitter.android,com.telegram.messenger,com.viber.voip,com.skype.raider,com.snapchat.android,com.tencent.mm,com.facebook.orca,com.discord,com.slack,com.microsoft.teams,com.zoom.us,com.google.android.gm,com.yahoo.mobile.client.android.mail,com.microsoft.office.outlook,com.opera.browser,com.UCMobile.intl,com.brave.browser,com.microsoft.emmx,com.mozilla.firefox,com.samsung.android.app.sbrowser,com.android.browser,com.duckduckgo.mobile.android,com.zing.zalo,com.vng.zalopay,com.vnpay.wallet,com.momo.platform,com.tpb.mb.gprsandroid,com.vnpay.tpbank,com.techcombank.bb.app,com.vietcombank.mobile,com.bidv.smartbanking,com.agribank.mbanking,com.sacombank.mbanking,com.msb.mbanking,com.acb.mbanking,com.vietinbank.ipay,com.tiki.android,com.shopee.vn,com.lazada.android,com.sendo.consumer,com.fado.android,com.foody.vn,com.grabtaxi.passenger,com.gojek.app,com.be.bedriver,com.vinid.android,com.vnpay.vnpaymerchant" />

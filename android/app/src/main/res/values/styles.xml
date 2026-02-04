@@ -224,20 +224,90 @@
         <item name="android:layout_marginEnd">12dp</item>
     </style>
 
-    <!-- Missing Styles - Adding base styles that might be referenced -->
-    <style name="Accessible" parent="Accessible.TouchTarget" />
-    <style name="Button" parent="Button.Primary" />
-    <style name="Card" parent="Card.Analysis" />
-    <style name="Icon" parent="Icon.Safety" />
-    <style name="Layout" parent="Layout.Section" />
-    <style name="SafetyBackground" parent="SafetyBackground.Safe" />
-    <style name="SafetyDescription" parent="SafetyDescription.Safe" />
-    <style name="SafetyStatus" parent="SafetyStatus.Safe" />
+    <!-- Base styles without circular references -->
+    <style name="Accessible">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+    </style>
+    
+    <style name="Button">
+        <item name="android:background">@color/button_primary</item>
+        <item name="android:textColor">@color/text_on_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingVertical">12dp</item>
+        <item name="android:elevation">2dp</item>
+    </style>
+    
+    <style name="Card">
+        <item name="android:background">@color/background_primary</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:elevation">2dp</item>
+    </style>
+    
+    <style name="Icon">
+        <item name="android:layout_width">16dp</item>
+        <item name="android:layout_height">16dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+    </style>
+    
+    <style name="Layout">
+        <item name="android:layout_marginBottom">20dp</item>
+    </style>
+    
+    <style name="SafetyBackground">
+        <item name="android:background">@color/safety_safe_background</item>
+        <item name="android:padding">16dp</item>
+    </style>
+    
+    <style name="SafetyDescription">
+        <item name="android:textColor">@color/safety_safe_light</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    
+    <style name="SafetyStatus">
+        <item name="android:textColor">@color/safety_safe</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">16sp</item>
+    </style>
     
     <!-- TextAppearance base styles -->
-    <style name="TextAppearance" parent="TextAppearance.Body.Primary" />
-    <style name="TextAppearance.Analysis" parent="TextAppearance.Analysis.Title" />
-    <style name="TextAppearance.Body" parent="TextAppearance.Body.Primary" />
-    <style name="TextAppearance.Popup" parent="TextAppearance.Popup.Title" />
-    <style name="TextAppearance.Section" parent="TextAppearance.Section.Title" />
+    <style name="TextAppearance">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+    
+    <style name="TextAppearance.Analysis">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    
+    <style name="TextAppearance.Body">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+    
+    <style name="TextAppearance.Popup">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    
+    <style name="TextAppearance.Section">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
 </resources>
