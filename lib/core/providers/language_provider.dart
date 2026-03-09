@@ -100,96 +100,36 @@ class LanguageProvider extends ChangeNotifier {
       return true;
     }
     
-    // Start performance monitoring
-    final operationId = _performanceMonitor.startLanguageSwitch(
-      _currentLocale.languageCode, 
-      languageCode
-    );
-    
     _setLoading(true);
     _clearError();
     
-    final previousLocale = _currentLocale;
-    int attempts = 0;
-    
-    while (attempts < _maxRetries) {
-      try {
-        attempts++;
-        AppLogger.info('Changing language from ${_currentLocale.languageCode} to $languageCode (attempt $attempts)');
-        
-        // Preload translations for target language
-        await _cacheService.loadTranslations(languageCode);
-        
-        // Save language preference first
-        final saveSuccess = await LocalizationService.saveLanguage(languageCode);
-        if (!saveSuccess) {
-          throw Exception('Failed to save language preference');
-        }
-        
-        // Update EasyLocalization context first - this triggers immediate UI rebuild
-        if (context.mounted) {
-          await context.setLocale(newLocale);
-          AppLogger.info('EasyLocalization context updated to: $languageCode');
-        } else {
-          AppLogger.warning('Context not mounted, UI update will happen on next app start');
-        }
-        
-        // Update current locale after EasyLocalization
-        _currentLocale = newLocale;
-        
-        // Notify listeners to rebuild UI
-        notifyListeners();
-        
-        AppLogger.info('Language change completed successfully');
-        _retryCount = 0; // Reset retry count on success
-        _setLoading(false);
-        
-        // Complete performance monitoring
-        _performanceMonitor.completeLanguageSwitch(
-          operationId, 
-          previousLocale.languageCode, 
-          languageCode,
-          success: true,
-          additionalData: {
-            'attempts': attempts,
-            'context_mounted': context.mounted,
-          },
-        );
-        
-        return true;
-        
-      } catch (e) {
-        AppLogger.warning('Language change attempt $attempts failed: $e');
-        
-        if (attempts >= _maxRetries) {
-          // All attempts failed, revert to previous locale
-          _currentLocale = previousLocale;
-          _handleError('Failed to change language after $_maxRetries attempts', e);
-          _setLoading(false);
-          
-          // Complete performance monitoring with failure
-          _performanceMonitor.completeLanguageSwitch(
-            operationId, 
-            previousLocale.languageCode, 
-            languageCode,
-            success: false,
-            errorMessage: e.toString(),
-            additionalData: {
-              'attempts': attempts,
-              'final_error': e.toString(),
-            },
-          );
-          
-          return false;
-        }
-        
-        // Wait before retry
-        await Future.delayed(Duration(seconds: attempts));
+    try {
+      AppLogger.info('Changing language from ${_currentLocale.languageCode} to $languageCode');
+      
+      // Save language preference
+      final saveSuccess = await LocalizationService.saveLanguage(languageCode);
+      if (!saveSuccess) {
+        throw Exception('Failed to save language preference');
       }
+      
+      // Update EasyLocalization - this is all we need!
+      if (context.mounted) {
+        await context.setLocale(newLocale);
+        AppLogger.info('Language changed to: $languageCode');
+      }
+      
+      // Update internal state
+      _currentLocale = newLocale;
+      
+      _setLoading(false);
+      return true;
+      
+    } catch (e) {
+      AppLogger.error('Failed to change language: $e');
+      _setError('Failed to change language: $e');
+      _setLoading(false);
+      return false;
     }
-    
-    _setLoading(false);
-    return false;
   }
 
   /// Change language without BuildContext (for use in settings or other contexts)

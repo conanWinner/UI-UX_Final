@@ -39,12 +39,12 @@ Future<void> showTextScanFlow({
   if (!context.mounted) return;
 
   try {
-    final service = TextScanService.create(isEmulator: true);
+    final service = TextScanService.create();
 
     final preview = text.length > 50 ? '${text.substring(0, 50)}...' : text;
     debugPrint('🔍 Starting text scan flow...');
     debugPrint('📍 Text to scan: $preview');
-    debugPrint('🌐 API endpoint: ${service.baseUrl}/text/analyze');
+    debugPrint('🎭 Using mock API for text analysis');
 
     final result = await showDialog<TextScanResult?>(
       context: context,

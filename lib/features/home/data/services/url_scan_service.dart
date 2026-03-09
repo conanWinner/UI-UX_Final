@@ -1,134 +1,85 @@
 import 'package:flutter/foundation.dart';
-import 'package:dio/dio.dart';
-import '../../../../core/network/network_config.dart';
 import '../models/url_scan_result.dart';
+import '../../../bubble_protection/data/services/safe_browsing_client.dart' as sb_client;
 
+/// URL Scan Service - Uses Custom API only
 class UrlScanService {
-  final Dio _dio;
-  final String baseUrl;
+  final sb_client.SafeBrowsingClient _safeBrowsingClient;
 
-  UrlScanService({
-    required Dio dio,
-    this.baseUrl = 'http://10.0.2.2:8000', // Default: emulator
-  }) : _dio = dio {
-    // Configure Dio with proper settings
-    NetworkConfig.configureBackendDio(_dio);
-    _dio.options.baseUrl = baseUrl;
+  UrlScanService() : _safeBrowsingClient = sb_client.SafeBrowsingClient.instance {
+    _safeBrowsingClient.initialize();
   }
 
-  /// Factory constructor for easier creation
-  factory UrlScanService.create({bool isEmulator = true}) {
-    final baseUrl = NetworkConfig.getBackendUrl(isEmulator: isEmulator);
-    return UrlScanService(
-      dio: Dio(),
-      baseUrl: baseUrl,
-    );
+  /// Factory constructor
+  factory UrlScanService.create() {
+    return UrlScanService();
   }
 
-  /// Scan a URL for potential scams
-  /// Returns [UrlScanResult] with analysis details
+  /// Validate URL format
+  static bool isValidUrl(String url) {
+    if (url.trim().isEmpty) return false;
+    
+    try {
+      final uri = Uri.parse(url);
+      // Must have scheme (http/https) and host
+      return (uri.scheme == 'http' || uri.scheme == 'https') && 
+             uri.host.isNotEmpty;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Normalize URL (add https:// if missing)
+  static String normalizeUrl(String url) {
+    url = url.trim();
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      url = 'https://$url';
+    }
+    return url;
+  }
+
+  /// Scan a URL using Custom API only
   Future<UrlScanResult> scanUrl(String url) async {
     try {
-      debugPrint('📤 Sending POST request to $baseUrl/scan/website');
-      debugPrint('📋 Request body: {"url": "$url"}');
-
-      final response = await _dio.post(
-        '$baseUrl/scan/website',
-        data: {'url': url},
-        options: Options(
-          headers: {'Content-Type': 'application/json'},
-          receiveTimeout: const Duration(seconds: 45), // Increased timeout for analysis
-        ),
-      );
-
-      debugPrint('📥 Response status: ${response.statusCode}');
-      debugPrint('📦 Response data available: ${response.data != null}');
-
-      if (response.statusCode == 200) {
-        try {
-          debugPrint('🔄 Parsing response to UrlScanResult...');
-          final result = UrlScanResult.fromJson(response.data as Map<String, dynamic>);
-          debugPrint('✅ Successfully parsed: isSafe=${result.isSafe}, score=${result.riskScore}');
-          return result;
-        } catch (parseError) {
-          debugPrint('❌ JSON parsing error: $parseError');
-          throw Exception('Failed to parse response: $parseError\nResponse: ${response.data}');
-        }
-      } else {
-        throw Exception('Failed to scan URL: ${response.statusCode}');
+      // Normalize and validate URL
+      url = normalizeUrl(url);
+      if (!isValidUrl(url)) {
+        throw Exception('Invalid URL format');
       }
-    } on DioException catch (e) {
-      debugPrint('🌐 DioException occurred');
-      debugPrint('   Type: ${e.type}');
-      debugPrint('   Message: ${e.message}');
-      if (e.response != null) {
-        debugPrint('   Response status: ${e.response?.statusCode}');
-        debugPrint('   Response data: ${e.response?.data}');
-        throw Exception('Server error: ${e.response?.statusCode} - ${e.response?.data}');
-      } else {
-        throw Exception('Network error: ${e.message}');
-      }
+
+      debugPrint('📤 Starting URL scan with Custom API: $url');
+
+      // Call Custom API
+      final safeBrowsingResult = await _safeBrowsingClient.checkUrl(url);
+      
+      debugPrint('✅ Custom API result: ${safeBrowsingResult.threatLevel}');
+      debugPrint('📝 Description: ${safeBrowsingResult.description}');
+
+      // Create result from SafeBrowsing
+      final result = UrlScanResult.fromSafeBrowsing(url, safeBrowsingResult);
+      
+      debugPrint('✅ Scan completed: isSafe=${result.isSafe}, score=${result.riskScore}');
+      return result;
+
     } catch (e) {
-      debugPrint('⚠️ Unexpected error: $e');
-      throw Exception('Unexpected error: $e');
+      debugPrint('❌ Scan error: $e');
+      throw Exception('Failed to scan URL: $e');
     }
   }
 
-  /// Get website preview (screenshot)
-  Future<WebsitePreviewResult> getWebsitePreview(String url) async {
-    try {
-      debugPrint('📤 Sending POST request to $baseUrl/preview/website');
-
-      final response = await _dio.post(
-        '$baseUrl/preview/website',
-        data: {'url': url},
-        options: Options(
-          headers: {'Content-Type': 'application/json'},
-          receiveTimeout: const Duration(seconds: 30),
-        ),
-      );
-
-      if (response.statusCode == 200) {
-        return WebsitePreviewResult.fromJson(response.data as Map<String, dynamic>);
-      } else {
-        throw Exception('Failed to get preview: ${response.statusCode}');
+  /// Batch scan multiple URLs
+  Future<List<UrlScanResult>> scanUrls(List<String> urls) async {
+    final results = <UrlScanResult>[];
+    
+    for (final url in urls) {
+      try {
+        final result = await scanUrl(url);
+        results.add(result);
+      } catch (e) {
+        debugPrint('⚠️ Failed to scan $url: $e');
       }
-    } catch (e) {
-      debugPrint('⚠️ Error getting preview: $e');
-      throw Exception('Failed to load website preview');
     }
-  }
-
-  /// Check URL reputation using third-party APIs (Google Safe Browsing, VirusTotal)
-  Future<ReputationResult> getReputationCheck(String url) async {
-    try {
-      debugPrint('📤 Sending POST request to $baseUrl/scan/website/reputation');
-
-      final response = await _dio.post(
-        '$baseUrl/scan/website/reputation',
-        data: {'url': url},
-        options: Options(
-          headers: {'Content-Type': 'application/json'},
-          receiveTimeout: const Duration(seconds: 20),
-        ),
-      );
-
-      if (response.statusCode == 200) {
-        debugPrint('✅ Reputation check completed');
-        return ReputationResult.fromJson(response.data as Map<String, dynamic>);
-      } else {
-        throw Exception('Failed to check reputation: ${response.statusCode}');
-      }
-    } on DioException catch (e) {
-      debugPrint('🌐 DioException in reputation check: ${e.message}');
-      if (e.response != null) {
-        throw Exception('Server error: ${e.response?.statusCode}');
-      } else {
-        throw Exception('Network error: ${e.message}');
-      }
-    } catch (e) {
-      debugPrint('⚠️ Error checking reputation: $e');
-      throw Exception('Failed to check URL reputation');
-    }
+    
+    return results;
   }
 }

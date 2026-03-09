@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 import '../../../../../app/theme/color_schemes.dart';
+import '../../../data/services/url_scan_service.dart';
 import '../../url_scan_flow.dart';
 
 /// Bottom sheet for checking URL/link
@@ -39,6 +40,19 @@ class _LinkCheckBottomSheetState extends State<LinkCheckBottomSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('common.messages.pleaseEnterUrl'.tr()),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    // Validate URL format
+    final normalizedUrl = UrlScanService.normalizeUrl(url);
+    if (!UrlScanService.isValidUrl(normalizedUrl)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('common.messages.invalidUrl'.tr()),
+          backgroundColor: Colors.red,
         ),
       );
       return;
@@ -49,10 +63,10 @@ class _LinkCheckBottomSheetState extends State<LinkCheckBottomSheet> {
 
     Navigator.pop(context);
 
-    // Use root context for scan flow
+    // Use root context for scan flow with normalized URL
     showUrlScanFlow(
       context: rootContext,
-      url: url,
+      url: normalizedUrl,
     );
   }
 

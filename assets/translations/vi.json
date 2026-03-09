@@ -40,6 +40,7 @@
       "noAppsFound": "Không tìm thấy ứng dụng",
       "pleaseEnterMessage": "Vui lòng nhập tin nhắn",
       "pleaseEnterUrl": "Vui lòng nhập URL",
+      "invalidUrl": "URL không hợp lệ. Vui lòng nhập URL đúng định dạng (ví dụ: https://example.com)",
       "copiedToClipboard": "Đã sao chép",
       "copiedResults": "Đã sao chép kết quả",
       "copiedUrl": "Đã sao chép URL",

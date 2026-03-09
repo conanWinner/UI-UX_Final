@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../data/services/url_scan_service.dart';
+import '../data/services/url_scan_history_service.dart';
 import '../data/models/url_scan_result.dart';
 import 'widgets/scan_results/url_scan_result_modal.dart';
 import 'widgets/scan_results/url_scan_loading_dialog.dart';
@@ -41,12 +42,11 @@ Future<void> showUrlScanFlow({
   if (!context.mounted) return;
 
   try {
-    // Create service with auto-configuration for emulator
-    final service = UrlScanService.create(isEmulator: true);
+    // Create service
+    final service = UrlScanService.create();
 
     debugPrint('🔍 Starting URL scan flow...');
     debugPrint('📍 URL to scan: $url');
-    debugPrint('🌐 API endpoint: ${service.baseUrl}/model/analyze');
 
     // Show loading dialog and scan in background
     final result = await showDialog<UrlScanResult?>(
@@ -70,6 +70,14 @@ Future<void> showUrlScanFlow({
     // Show result modal if we got result
     if (result != null && context.mounted) {
       debugPrint('📊 Showing result modal...');
+
+      // Save to history
+      try {
+        await UrlScanHistoryService.instance.addToHistory(result);
+        debugPrint('💾 Saved to history');
+      } catch (e) {
+        debugPrint('⚠️ Failed to save to history: $e');
+      }
 
       // Small delay to ensure dialog is fully dismissed
       await Future.delayed(const Duration(milliseconds: 100));

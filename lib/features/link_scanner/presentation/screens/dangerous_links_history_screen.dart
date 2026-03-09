@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../widgets/dangerous_link_warning_dialog.dart';
 import '../../data/services/demo_dangerous_links_service.dart';
+import '../../../home/data/services/url_scan_history_service.dart';
 
 class DangerousLinksHistoryScreen extends StatefulWidget {
   const DangerousLinksHistoryScreen({super.key});
@@ -15,9 +16,11 @@ class _DangerousLinksHistoryScreenState extends State<DangerousLinksHistoryScree
   static const _channel = MethodChannel('shieldnet_dangerous_links');
   
   List<DangerousLinkRecord> _dangerousLinks = [];
+  List<UrlScanHistoryItem> _urlScanHistory = [];
   LinkStatistics _statistics = LinkStatistics();
   bool _isLoading = true;
   String _selectedFilter = 'all'; // all, dangerous, warning
+  String _selectedTab = 'bubble'; // bubble, manual
   
   @override
   void initState() {

@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:provider/provider.dart';
 
 import 'features/onboarding/presentation/pages/onboarding_screen.dart';
 import 'features/home/presentation/home_page.dart';
@@ -13,8 +11,6 @@ import 'app/router/app_router.dart';
 import 'core/services/bubble_scan_service.dart';
 import 'core/services/onboarding_service.dart';
 import 'core/services/localization_service.dart';
-import 'core/providers/language_provider.dart';
-import 'core/widgets/translation_error_recovery.dart';
 import 'core/utils/logger.dart';
 
 Future<void> main() async {
@@ -66,10 +62,12 @@ Future<void> main() async {
 
   runApp(
     EasyLocalization(
+      key: GlobalKey(), // Add key to allow rebuilding EasyLocalization
       supportedLocales: LocalizationService.getSupportedLocales(),
       path: 'assets/translations',
       fallbackLocale: LocalizationService.defaultLocale,
       startLocale: initialLocale,
+      useOnlyLangCode: true, // Use only language code (en, vi) not country code
       errorWidget: (FlutterError? error) {
         AppLogger.error('EasyLocalization error: $error');
         return MaterialApp(
@@ -126,108 +124,59 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(
-          create: (context) => LanguageProvider()..initialize(),
-        ),
-      ],
-      child: Consumer<LanguageProvider>(
-        builder: (context, languageProvider, child) {
-          return TranslationErrorRecovery(
-            onRetry: () {
-              // Refresh the app after error recovery
-              setState(() {});
-            },
-            child: MaterialApp(
-              navigatorKey: _navigatorKey,
-              title: 'ShieldNet',
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.theme,
-              localizationsDelegates: context.localizationDelegates,
-              supportedLocales: context.supportedLocales,
-              locale: languageProvider.currentLocale, // Use LanguageProvider's locale instead of context.locale
-              // Use AppRouter for route generation
-              onGenerateRoute: AppRouter.onGenerateRoute,
-              // Show loading indicator while language is changing
-              builder: (context, widget) {
-                if (languageProvider.isLoading) {
-                  return Scaffold(
-                    body: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const CircularProgressIndicator(),
-                          const SizedBox(height: 16),
-                          Text(
-                            context.safeTranslate('settings.language.loading', 
-                                fallback: 'Changing language...'),
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-                
-                // Wrap with debug banner in development
-                Widget finalWidget = widget ?? const SizedBox.shrink();
-                if (kDebugMode) {
-                  finalWidget = TranslationDebugBanner(child: finalWidget);
-                }
-                
-                return finalWidget;
-              },
-              // Sử dụng FutureBuilder để check onboarding thay vì SplashScreen
-              home: FutureBuilder<bool>(
-                future: _initializeApp(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    // Hiển thị loading đơn giản thay vì splash screen
-                    return const Scaffold(
-                      body: Center(
-                        child: CircularProgressIndicator(),
-                      ),
-                    );
-                  }
-                  
-                  if (snapshot.hasError) {
-                    AppLogger.error('App initialization error: ${snapshot.error}');
-                    return Scaffold(
-                      body: Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.error, size: 64, color: Colors.red),
-                            const SizedBox(height: 16),
-                            const Text('App Initialization Error'),
-                            const SizedBox(height: 8),
-                            Text('${snapshot.error}'),
-                            const SizedBox(height: 16),
-                            ElevatedButton(
-                              onPressed: () {
-                                setState(() {});
-                              },
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-                  
-                  final isOnboarded = snapshot.data ?? false;
-                  return isOnboarded ? const HomePage() : const OnboardingScreen();
-                },
+    return MaterialApp(
+      localizationsDelegates: context.localizationDelegates,
+      supportedLocales: context.supportedLocales,
+      locale: context.locale,
+      navigatorKey: _navigatorKey,
+      title: 'ShieldNet',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.theme,
+      onGenerateRoute: AppRouter.onGenerateRoute,
+      home: FutureBuilder<bool>(
+        future: _initializeApp(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Scaffold(
+              body: Center(
+                child: CircularProgressIndicator(),
               ),
-              routes: {
-                '/onboarding': (context) => const OnboardingScreen(),
-                '/home': (context) => const HomePage(),
-              },
-            ),
-          );
+            );
+          }
+          
+          if (snapshot.hasError) {
+            AppLogger.error('App initialization error: ${snapshot.error}');
+            return Scaffold(
+              body: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error, size: 64, color: Colors.red),
+                    const SizedBox(height: 16),
+                    const Text('App Initialization Error'),
+                    const SizedBox(height: 8),
+                    Text('${snapshot.error}'),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {});
+                      },
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          
+          final isOnboarded = snapshot.data ?? false;
+          return isOnboarded ? const HomePage() : const OnboardingScreen();
         },
       ),
+      routes: {
+        '/onboarding': (context) => const OnboardingScreen(),
+        '/home': (context) => const HomePage(),
+      },
     );
   }
 

@@ -1,122 +1,39 @@
 import 'package:flutter/foundation.dart';
-import 'package:dio/dio.dart';
-import '../../../../core/network/network_config.dart';
 import '../models/text_scan_result.dart';
 
+/// Text Scan Service - Currently uses mock API
+/// TODO: Integrate with Custom API (http://113.160.225.173:8001/infer/) in the future
 class TextScanService {
-  final Dio _dio;
-  final String baseUrl;
-  final bool useMockApi;
+  TextScanService();
 
-  TextScanService({
-    required Dio dio,
-    this.baseUrl = 'http://10.0.2.2:8000',
-    this.useMockApi = false,
-  }) : _dio = dio {
-    if (!useMockApi) {
-      NetworkConfig.configureBackendDio(_dio);
-      _dio.options.baseUrl = baseUrl;
-    }
+  factory TextScanService.create() {
+    return TextScanService();
   }
 
-  factory TextScanService.create({bool isEmulator = true, bool useMockApi = true}) {
-    // 🎭 MOCK API CONFIGURATION:
-    // - useMockApi = true:  Sử dụng mock API (không cần server thật)
-    // - useMockApi = false: Gọi API thật tại baseUrl
-    // 
-    // Để test bubble scan mà không cần API server:
-    // TextScanService.create(useMockApi: true)
-    //
-    // Khi có API server thật:
-    // TextScanService.create(useMockApi: false, isEmulator: true/false)
-    
-    final baseUrl = NetworkConfig.getBackendUrl(isEmulator: isEmulator);
-    return TextScanService(
-      dio: Dio(),
-      baseUrl: baseUrl,
-      useMockApi: useMockApi,
-    );
-  }
-
+  /// Scan text for potential scams
+  /// Currently uses mock analysis
   Future<TextScanResult> scanText(String text) async {
-    // Use mock API if enabled
-    if (useMockApi) {
-      return _scanTextMock(text);
-    }
-
-    // Real API call
     try {
-      debugPrint('📤 Sending POST request to $baseUrl/scan/text');
-      debugPrint('📋 Request body: {"text": "$text"}');
-
-      final response = await _dio.post(
-        '$baseUrl/scan/text',
-        data: {'text': text},
-        options: Options(
-          headers: {'Content-Type': 'application/json'},
-        ),
-      );
-
-      debugPrint('📥 Response status: ${response.statusCode}');
-      debugPrint('📦 Response data: ${response.data}');
-      debugPrint('📦 Response data type: ${response.data.runtimeType}');
-
-      if (response.statusCode == 200) {
-        try {
-          debugPrint('🔄 Parsing response to TextScanResult...');
-          final result = TextScanResult.fromJson(response.data as Map<String, dynamic>);
-          debugPrint('✅ Successfully parsed: isSafe=${result.isSafe}, label=${result.label}');
-          return result;
-        } catch (parseError) {
-          debugPrint('❌ JSON parsing error: $parseError');
-          debugPrint('   Raw response: $response.data');
-          debugPrint('   Response keys: ${(response.data as Map).keys}');
-          throw Exception('Failed to parse response: $parseError\nResponse: ${response.data}');
-        }
-      } else {
-        throw Exception('Failed to scan text: ${response.statusCode}');
-      }
-    } on DioException catch (e) {
-      debugPrint('🌐 DioException occurred');
-      debugPrint('   Type: ${e.type}');
-      debugPrint('   Message: ${e.message}');
-      if (e.response != null) {
-        debugPrint('   Response status: ${e.response?.statusCode}');
-        debugPrint('   Response data: ${e.response?.data}');
-        throw Exception('Server error: ${e.response?.statusCode} - ${e.response?.data}');
-      } else {
-        throw Exception('Network error: ${e.message}');
-      }
-    } catch (e) {
-      debugPrint('⚠️ Unexpected error: $e');
-      debugPrint('   Error type: ${e.runtimeType}');
-      throw Exception('Unexpected error: $e');
-    }
-  }
-
-  /// Mock API implementation for testing
-  Future<TextScanResult> _scanTextMock(String text) async {
-    try {
-      debugPrint('🎭 MOCK API: Analyzing text instead of calling real API');
-      debugPrint('📋 Text to analyze: "${text.length > 100 ? text.substring(0, 100) + "..." : text}"');
+      debugPrint('🎭 Analyzing text with mock API');
+      debugPrint('📋 Text length: ${text.length} characters');
 
       // Simulate API delay
       await Future.delayed(const Duration(seconds: 2));
 
-      // Mock analysis logic
-      final mockResult = _analyzeMockText(text);
+      // Mock analysis
+      final result = _analyzeMockText(text);
       
-      debugPrint('✅ Mock analysis completed: isSafe=${mockResult.isSafe}, label=${mockResult.label}');
-      return mockResult;
+      debugPrint('✅ Analysis completed: isSafe=${result.isSafe}, label=${result.label}');
+      return result;
 
     } catch (e) {
-      debugPrint('⚠️ Mock analysis error: $e');
-      debugPrint('   Error type: ${e.runtimeType}');
-      throw Exception('Mock analysis error: $e');
+      debugPrint('❌ Analysis error: $e');
+      throw Exception('Failed to analyze text: $e');
     }
   }
 
   /// Mock text analysis logic
+  /// TODO: Replace with Custom API call in the future
   TextScanResult _analyzeMockText(String text) {
     final lowerText = text.toLowerCase();
     
@@ -127,7 +44,6 @@ class TextScanService {
       'congratulations you won', 'claim your prize', 'verify your account immediately',
       'suspicious activity', 'fake', 'fraud', 'steal your password', 'credit card info',
       'bitcoin investment', 'cryptocurrency scam', 'get rich quick scheme',
-      'clubvegaming.com', 'bit.ly/scam', 'tinyurl.com/fake', 'suspicious-site.tk',
       'nhập mật khẩu', 'xác minh tài khoản', 'chuyển tiền ngay', 'kiếm tiền nhanh',
       'đầu tư bitcoin', 'lãi suất cao', 'không rủi ro', 'bảo đảm lợi nhuận'
     ];

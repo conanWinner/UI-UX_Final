@@ -135,6 +135,7 @@ class _HomePageState extends State<HomePage> {
                 ],
               ),
               
+              
               const SizedBox(height: AppSpacing.spacing32),
 
               // 4. Link Scanner Section

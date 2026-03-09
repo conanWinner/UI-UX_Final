@@ -102,11 +102,10 @@ class BubbleScanService {
       // Native notification is shown from Kotlin side
       // Call API to scan text
       debugPrint('🔄 Creating TextScanService...');
-      final service = TextScanService.create(useMockApi: true); // ← Bật mock API
+      final service = TextScanService.create();
       debugPrint('🔄 Calling API to scan text...');
 
       final result = await service.scanText(text);
-      //final service = TextScanService.create(useMockApi: false, isEmulator: true);
       debugPrint('✅ API scan completed: isSafe=${result.isSafe}, label=${result.label}');
 
       // Send result back to Kotlin to show overlay popup
