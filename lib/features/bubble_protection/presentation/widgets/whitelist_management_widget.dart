@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../../../app/theme/color_schemes.dart';
 import '../../data/services/bubble_settings_service.dart';
 
@@ -121,7 +122,7 @@ class _WhitelistManagementWidgetState extends State<WhitelistManagementWidget> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Thêm URL vào danh sách trắng'),
+        title: Text('bubble.whitelist.addUrlTitle'.tr()),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -155,14 +156,14 @@ class _WhitelistManagementWidgetState extends State<WhitelistManagementWidget> {
               Navigator.pop(context);
               _urlController.clear();
             },
-            child: const Text('Hủy'),
+            child: Text('common.buttons.cancel'.tr()),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(context);
               _addUrl();
             },
-            child: const Text('Thêm'),
+            child: Text('bubble.whitelist.add'.tr()),
           ),
         ],
       ),
@@ -173,21 +174,21 @@ class _WhitelistManagementWidgetState extends State<WhitelistManagementWidget> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Xác nhận xóa'),
-        content: Text('Bạn có chắc chắn muốn xóa URL này khỏi danh sách trắng?\n\n$url'),
+        title: Text('bubble.whitelist.confirmDeleteTitle'.tr()),
+        content: Text('bubble.whitelist.confirmDeleteMessage'.tr(namedArgs: {'url': url})),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Hủy'),
+            child: Text('common.buttons.cancel'.tr()),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(context);
               _removeUrl(url);
             },
-            child: const Text(
-              'Xóa',
-              style: TextStyle(color: AppColors.danger),
+            child: Text(
+              'common.buttons.delete'.tr(),
+              style: const TextStyle(color: AppColors.danger),
             ),
           ),
         ],

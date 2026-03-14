@@ -304,7 +304,7 @@ class _LinkScannerSettingsScreenState extends State<LinkScannerSettingsScreen>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Đóng'),
+                child: Text('common.buttons.close'.tr()),
               ),
             ],
           ),

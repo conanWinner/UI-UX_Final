@@ -33,17 +33,25 @@ class MainActivity : FlutterActivity() {
             when (intent?.action) {
                 "com.example.shieldnet_app.TEXT_SCANNED" -> {
                     val text = intent.getStringExtra("text")
-                    android.util.Log.d("MainActivity", "📥 Received text scan broadcast: ${text?.substring(0, minOf(50, text.length ?: 0))}...")
+                    android.util.Log.d("MainActivity", "📥 TEXT_SCANNED received, channel null? ${bubbleMethodChannel == null}")
 
                     if (!text.isNullOrBlank()) {
-                        android.util.Log.d("MainActivity", "🔄 bubbleMethodChannel is null? ${bubbleMethodChannel == null}")
-                        android.util.Log.d("MainActivity", "🔄 Attempting to invoke method 'onTextScanned'...")
-
-                        try {
-                            bubbleMethodChannel?.invokeMethod("onTextScanned", text)
-                            android.util.Log.d("MainActivity", "✅ Forwarded to Flutter")
-                        } catch (e: Exception) {
-                            android.util.Log.e("MainActivity", "❌ Error invoking method: ${e.message}", e)
+                        runOnUiThread {
+                            android.util.Log.d("MainActivity", "🔄 Invoking onTextScanned on Flutter...")
+                            bubbleMethodChannel?.invokeMethod(
+                                "onTextScanned", text,
+                                object : MethodChannel.Result {
+                                    override fun success(result: Any?) {
+                                        android.util.Log.d("MainActivity", "✅ Flutter onTextScanned completed")
+                                    }
+                                    override fun error(code: String, msg: String?, details: Any?) {
+                                        android.util.Log.e("MainActivity", "❌ Flutter onTextScanned error: $code - $msg")
+                                    }
+                                    override fun notImplemented() {
+                                        android.util.Log.w("MainActivity", "⚠️ Flutter onTextScanned not implemented")
+                                    }
+                                }
+                            )
                         }
                     }
                 }
@@ -231,18 +239,38 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "showScanResult" -> {
-                    // Receive scan result from Flutter and broadcast to FloatingBubbleService
+                    // Receive scan result from Flutter, forward to FloatingBubbleService via broadcast
+                    // then call showScanDialog on Flutter via bubbleMethodChannel
                     val data = call.arguments as? Map<*, *>
                     android.util.Log.d("MainActivity", "📥 Received scan result from Flutter: $data")
 
                     if (data != null) {
-                        val intent = Intent("com.example.shieldnet_app.SHOW_SCAN_RESULT")
-                        intent.setPackage(packageName)
-                        intent.putExtra("isSafe", data["isSafe"] as? Boolean ?: false)
-                        intent.putExtra("label", data["label"] as? String ?: "")
-                        intent.putExtra("evidence", ArrayList(data["evidence"] as? List<String> ?: emptyList()))
-                        intent.putExtra("recommendation", ArrayList(data["recommendation"] as? List<String> ?: emptyList()))
-                        sendBroadcast(intent)
+                        val isSafe         = data["isSafe"] as? Boolean ?: true
+                        val label          = data["label"] as? String ?: ""
+                        val evidence       = ArrayList(data["evidence"] as? List<String> ?: emptyList())
+                        val recommendation = ArrayList(data["recommendation"] as? List<String> ?: emptyList())
+                        val textLabel      = data["textLabel"] as? String ?: ""
+                        val textType       = (data["textType"] as? Int) ?: -1
+                        val textModel      = data["textModel"] as? String ?: ""
+                        val textScanned    = data["textScanned"] as? Boolean ?: false
+                        val urlResultsJson = try {
+                            val urlResults = data["urlResults"]
+                            if (urlResults != null) org.json.JSONArray(urlResults as List<*>).toString() else ""
+                        } catch (e: Exception) { "" }
+
+                        // Broadcast to FloatingBubbleService to unlock bubble + dismiss notification + show popup
+                        val broadcastIntent = Intent("com.example.shieldnet_app.SHOW_SCAN_RESULT")
+                        broadcastIntent.setPackage(packageName)
+                        broadcastIntent.putExtra("isSafe", isSafe)
+                        broadcastIntent.putExtra("label", label)
+                        broadcastIntent.putExtra("evidence", evidence)
+                        broadcastIntent.putExtra("recommendation", recommendation)
+                        broadcastIntent.putExtra("textLabel", textLabel)
+                        broadcastIntent.putExtra("textType", textType)
+                        broadcastIntent.putExtra("textModel", textModel)
+                        broadcastIntent.putExtra("textScanned", textScanned)
+                        broadcastIntent.putExtra("urlResultsJson", urlResultsJson)
+                        sendBroadcast(broadcastIntent)
                         android.util.Log.d("MainActivity", "✅ Broadcast sent to FloatingBubbleService")
                     }
 

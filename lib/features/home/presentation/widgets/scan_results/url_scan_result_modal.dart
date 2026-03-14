@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../../data/models/url_scan_result.dart';
 import '../../../../../app/theme/color_schemes.dart';
 import '../../../../bubble_protection/data/services/safe_browsing_client.dart' as sb_client;
@@ -140,7 +141,7 @@ class UrlScanResultModal extends StatelessWidget {
                               Icon(Icons.info_outline, size: 20, color: riskColor),
                               const SizedBox(width: 8),
                               Text(
-                                'Chi tiết phân tích',
+                                'url_scan.analysisDetail'.tr(),
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
@@ -167,7 +168,7 @@ class UrlScanResultModal extends StatelessWidget {
                     // Metadata
                     _buildMetadataRow(
                       icon: Icons.access_time,
-                      label: 'Thời gian quét',
+                      label: 'url_scan.scanTime'.tr(),
                       value: _formatTimestamp(result.scannedAt),
                     ),
                     // const SizedBox(height: 12),
@@ -200,7 +201,7 @@ class UrlScanResultModal extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => _shareResult(context),
                       icon: const Icon(Icons.share, size: 18),
-                      label: const Text('Chia sẻ'),
+                      label: Text('url_scan.shareResult'.tr()),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         side: BorderSide(color: Colors.grey[300]!),
@@ -215,22 +216,7 @@ class UrlScanResultModal extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close, size: 18),
-                      label: const Text('Đóng'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: BorderSide(color: Colors.grey[300]!),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () => _launchUrl(context),
-                      icon: const Icon(Icons.open_in_browser, size: 18),
-                      label: const Text('Mở link'),
+                      label: Text('common.buttons.close'.tr()),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
@@ -285,11 +271,11 @@ class UrlScanResultModal extends StatelessWidget {
     final diff = now.difference(timestamp);
     
     if (diff.inSeconds < 60) {
-      return 'Vừa xong';
+      return 'url_scan.justNow'.tr();
     } else if (diff.inMinutes < 60) {
-      return '${diff.inMinutes} phút trước';
+      return 'url_scan.minutesAgo'.tr(namedArgs: {'n': '${diff.inMinutes}'});
     } else if (diff.inHours < 24) {
-      return '${diff.inHours} giờ trước';
+      return 'url_scan.hoursAgo'.tr(namedArgs: {'n': '${diff.inHours}'});
     } else {
       return '${timestamp.day}/${timestamp.month}/${timestamp.year}';
     }
@@ -298,9 +284,9 @@ class UrlScanResultModal extends StatelessWidget {
   void _copyUrl(BuildContext context) {
     Clipboard.setData(ClipboardData(text: result.url));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đã sao chép URL'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text('url_scan.copiedUrl'.tr()),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -311,7 +297,6 @@ class UrlScanResultModal extends StatelessWidget {
 
 URL: ${result.url}
 Trạng thái: ${_getRiskLabel()}
-Điểm rủi ro: ${result.riskScore}/100
 
 ${result.description}
 
@@ -337,10 +322,10 @@ Quét bởi ShieldNet App
   Future<bool> _showDangerousLinkWarning(BuildContext context) async {
     final isDangerous = result.riskScore > 70;
     final color = isDangerous ? Colors.red : Colors.orange;
-    final title = isDangerous ? '⚠️ Link Cực Kỳ Nguy Hiểm!' : '⚠️ Link Cần Thận Trọng!';
+    final title = isDangerous ? 'url_scan.dangerousLinkTitle'.tr() : 'url_scan.warningLinkTitle'.tr();
     final warningText = isDangerous 
-        ? 'Link này có nguy cơ cao chứa mã độc, lừa đảo hoặc đánh cắp thông tin. Chúng tôi KHÔNG khuyến nghị truy cập.'
-        : 'Link này có một số dấu hiệu đáng ngờ. Hãy thận trọng và không nhập thông tin cá nhân.';
+        ? 'url_scan.dangerousLinkWarning'.tr()
+        : 'url_scan.warningLinkWarning'.tr();
 
     return await showDialog<bool>(
       context: context,
@@ -427,28 +412,6 @@ Quét bởi ShieldNet App
                         height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: color.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: color.withOpacity(0.3)),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.analytics, color: color, size: 20),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Điểm rủi ro: ${result.riskScore}/100',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: color,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -463,7 +426,7 @@ Quét bởi ShieldNet App
                       child: OutlinedButton.icon(
                         onPressed: () => Navigator.of(context).pop(false),
                         icon: const Icon(Icons.shield, size: 18),
-                        label: const Text('Hủy (An toàn)'),
+                      label: Text('url_scan.cancelSafe'.tr()),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.green,
                           side: BorderSide(color: Colors.green.withOpacity(0.4)),
@@ -476,7 +439,7 @@ Quét bởi ShieldNet App
                       child: ElevatedButton.icon(
                         onPressed: () => Navigator.of(context).pop(true),
                         icon: Icon(isDangerous ? Icons.warning : Icons.open_in_browser, size: 18),
-                        label: Text(isDangerous ? 'Rủi ro cao' : 'Vẫn mở'),
+                        label: Text(isDangerous ? 'url_scan.highRisk'.tr() : 'url_scan.stillOpen'.tr()),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: color,
                           foregroundColor: Colors.white,

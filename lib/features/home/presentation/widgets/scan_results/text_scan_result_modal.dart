@@ -22,11 +22,18 @@ class TextScanResultModal extends StatelessWidget {
   }
 
   String _getLabelText() {
-    if (result.isSafe) return 'SAFE CONTENT';
-    // Translate common labels if needed
-    if (result.label.toUpperCase() == 'SCAM') return 'SCAM DETECTED';
-    if (result.label.toUpperCase() == 'SPAM') return 'SPAM DETECTED';
-    return result.label.toUpperCase();
+    if (result.isSafe) return 'bubble_scan.text_safe'.tr();
+    return 'bubble_scan.text_dangerous'.tr();
+  }
+
+  String? _getTypeText() {
+    if (result.apiType == null) return null;
+    return 'bubble_scan.type_label'.tr(namedArgs: {'type': '${result.apiType}'});
+  }
+
+  String? _getModelText() {
+    if (result.model == null || result.model!.isEmpty) return null;
+    return 'bubble_scan.model_label'.tr(namedArgs: {'model': result.model!});
   }
 
   @override
@@ -71,12 +78,26 @@ class TextScanResultModal extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          result.isSafe ? 'No threats found' : 'Potential threat detected',
+                          result.isSafe ? 'text_scan.noThreatsFound'.tr() : 'text_scan.threatDetected'.tr(),
                           style: TextStyle(
                             fontSize: 14,
                             color: Colors.grey[700],
                           ),
                         ),
+                        if (_getTypeText() != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            _getTypeText()!,
+                            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                          ),
+                        ],
+                        if (_getModelText() != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            _getModelText()!,
+                            style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -100,7 +121,7 @@ class TextScanResultModal extends StatelessWidget {
                   children: [
                     if (result.evidence.isNotEmpty)
                       _buildSection(
-                        title: 'Evidence',
+                        title: 'text_scan.evidence'.tr(),
                         icon: Icons.search,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,7 +136,7 @@ class TextScanResultModal extends StatelessWidget {
 
                     if (result.recommendation.isNotEmpty)
                       _buildSection(
-                        title: 'Recommendations',
+                        title: 'text_scan.recommendations'.tr(),
                         icon: Icons.tips_and_updates,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +172,7 @@ class TextScanResultModal extends StatelessWidget {
                         );
                       },
                       icon: const Icon(Icons.copy, size: 18),
-                      label: const Text('Copy Results'),
+                      label: Text('text_scan.copyResults'.tr()),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         side: BorderSide(color: Colors.grey[300]!),
@@ -171,7 +192,7 @@ class TextScanResultModal extends StatelessWidget {
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: const Text('Close'),
+                      child: Text('text_scan.close'.tr()),
                     ),
                   ),
                 ],

@@ -12,6 +12,7 @@ import 'core/services/bubble_scan_service.dart';
 import 'core/services/onboarding_service.dart';
 import 'core/services/localization_service.dart';
 import 'core/utils/logger.dart';
+import 'features/bubble_protection/presentation/screens/scan_result_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -176,6 +177,7 @@ class _MyAppState extends State<MyApp> {
       routes: {
         '/onboarding': (context) => const OnboardingScreen(),
         '/home': (context) => const HomePage(),
+        '/scan_result': (context) => const ScanResultScreen(),
       },
     );
   }

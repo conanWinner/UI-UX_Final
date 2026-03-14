@@ -68,11 +68,23 @@ class LinkScanManager(private val context: Context) {
                 android.util.Log.d(TAG, "   📐 Position: ${scannedLink.position}")
             }
             
+            // Determine scan type based on what was found
+            val hasUrls = fullContentResult.links.isNotEmpty()
+            val hasText = fullContentResult.textWithoutLinks.trim().length > 10
+            val scanType = when {
+                hasUrls && hasText -> "links_and_text"
+                hasUrls -> "links_only"
+                hasText -> "text_only"
+                else -> "empty"
+            }
+            android.util.Log.d(TAG, "📊 Scan type: $scanType (hasUrls=$hasUrls, hasText=$hasText)")
+
             // Return data for Flutter to analyze
             mapOf(
                 "success" to true,
-                "urls" to fullContentResult.links.map { it.url },
-                "content" to fullContentResult.contextAroundLinks, // Use context around links for analysis
+                "scanType" to scanType,
+                "urls" to fullContentResult.links.map { it.url }.distinct(), // deduplicate
+                "content" to fullContentResult.contextAroundLinks,
                 "fullText" to fullContentResult.fullText,
                 "textWithoutLinks" to fullContentResult.textWithoutLinks
             )

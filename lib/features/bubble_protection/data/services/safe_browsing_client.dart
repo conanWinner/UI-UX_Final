@@ -5,13 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Custom API client for domain safety checking
 /// 
-/// This client connects to your custom API endpoint instead of Google Safe Browsing
+/// This client connects to your custom API endpoint
 /// API endpoint: http://113.160.225.173:8001/infer/
-class SafeBrowsingClient {
-  static SafeBrowsingClient? _instance;
-  static SafeBrowsingClient get instance => _instance ??= SafeBrowsingClient._();
+class DomainScanService {
+  static DomainScanService? _instance;
+  static DomainScanService get instance => _instance ??= DomainScanService._();
   
-  SafeBrowsingClient._();
+  DomainScanService._();
 
   // Custom API configuration
   static const String _baseUrl = 'http://113.160.225.173:8001/infer/';
@@ -40,7 +40,7 @@ class SafeBrowsingClient {
       await _loadCache();
       _isInitialized = true;
     } catch (e) {
-      debugPrint('Failed to initialize SafeBrowsingClient: $e');
+      debugPrint('Failed to initialize DomainScanService: $e');
       _httpClient = http.Client();
       _isInitialized = true;
     }
@@ -243,13 +243,16 @@ class SafeBrowsingClient {
     _requestCount++;
     _lastRequest = DateTime.now();
 
-    // Build query parameters
     final uri = Uri.parse(_baseUrl).replace(queryParameters: {
       'domain': url,
       'model_release': _modelRelease,
     });
 
-    debugPrint('🌐 Making API request to: $uri');
+    debugPrint('');
+    debugPrint('┌─────────────────────────────────────────');
+    debugPrint('│ [URL API] REQUEST');
+    debugPrint('│ URL  : $uri');
+    debugPrint('└─────────────────────────────────────────');
 
     final response = await _httpClient!.get(
       uri,
@@ -259,32 +262,30 @@ class SafeBrowsingClient {
       },
     ).timeout(_requestTimeout);
 
-    debugPrint('📡 API Response Status: ${response.statusCode}');
-    debugPrint('📡 API Response Body: ${response.body}');
-
     if (response.statusCode == 200) {
       final data = json.decode(response.body) as Map<String, dynamic>;
-      debugPrint('📊 Parsed API Data: $data');
-      
       final result = _parseCustomApiResponse(data, url);
-      debugPrint('✅ Final SafeBrowsingResult: domain=${result.url}, threatLevel=${result.threatLevel}, description=${result.description}');
-      
+      debugPrint('');
+      debugPrint('┌─────────────────────────────────────────');
+      debugPrint('│ [URL API] RESPONSE');
+      debugPrint('│ STATUS     : ${response.statusCode}');
+      debugPrint('│ RAW        : ${response.body}');
+      debugPrint('│ domain     : ${result.url}');
+      debugPrint('│ threatLevel: ${result.threatLevel}');
+      debugPrint('│ isSafe     : ${result.isSafe}');
+      debugPrint('└─────────────────────────────────────────');
       return result;
     } else if (response.statusCode == 429) {
-      // Rate limited
-      debugPrint('⚠️ Rate limited by custom API');
+      debugPrint('│ [URL API] RATE LIMITED');
       throw SafeBrowsingException('Rate limited by custom API');
     } else {
-      debugPrint('❌ API Error: ${response.statusCode} - ${response.body}');
+      debugPrint('│ [URL API] ERROR ${response.statusCode}: ${response.body}');
       throw SafeBrowsingException('API returned ${response.statusCode}: ${response.body}');
     }
   }
 
   /// Make batch API request for multiple URLs using custom API
   Future<List<SafeBrowsingResult>> _makeBatchApiRequest(List<String> urls) async {
-    _requestCount++;
-    _lastRequest = DateTime.now();
-
     // Custom API doesn't support batch requests, so we'll make individual requests
     final results = <SafeBrowsingResult>[];
     
@@ -295,6 +296,9 @@ class SafeBrowsingClient {
           'domain': url,
           'model_release': _modelRelease,
         });
+
+        _requestCount++; // increment per actual request
+        _lastRequest = DateTime.now();
 
         final response = await _httpClient!.get(
           uri,
@@ -314,7 +318,6 @@ class SafeBrowsingClient {
           final data = json.decode(response.body) as Map<String, dynamic>;
           results.add(_parseCustomApiResponse(data, url));
         } else {
-          // Add safe result for failed requests
           results.add(SafeBrowsingResult(
             url: url,
             threatLevel: ThreatLevel.safe,
@@ -326,7 +329,6 @@ class SafeBrowsingClient {
           ));
         }
       } catch (e) {
-        // Add safe result for exceptions
         results.add(SafeBrowsingResult(
           url: url,
           threatLevel: ThreatLevel.safe,
@@ -344,43 +346,34 @@ class SafeBrowsingClient {
 
   /// Parse custom API response
   SafeBrowsingResult _parseCustomApiResponse(Map<String, dynamic> data, String url) {
-    debugPrint('🔍 Parsing API response for URL: $url');
-    debugPrint('🔍 Raw response data: $data');
-    
     final domain = data['domain'] as String? ?? url;
     final result = data['result'] as int? ?? 0;
     final typeDomain = data['typeDomain'] as String? ?? '';
-    final note = data['note'] as List<dynamic>? ?? [];
-    final isActive = data['isActive'] as int? ?? 1;
-    
-    debugPrint('🔍 Extracted - domain: $domain, result: $result, typeDomain: $typeDomain, isActive: $isActive');
-    debugPrint('🔍 Notes: $note');
-    
-    // Map result to threat level based on actual API behavior
+    final notes = (data['note'] as List<dynamic>?)?.cast<String>() ?? [];
+
     ThreatLevel threatLevel;
     String description;
     double confidence;
-    
-    if (result == 0 || result == 21) {
-      // result = 0: safe, result = 21: unlicensed news (still safe to browse)
+
+    if (result == 0) {
       threatLevel = ThreatLevel.safe;
-      description = result == 0 ? 'Domain is safe (result=$result)' : 'Domain is safe - unlicensed news (result=$result)';
+      description = 'An toàn';
       confidence = 0.9;
-      debugPrint('✅ Result: SAFE (result=$result)');
+    } else if (result == 21) {
+      threatLevel = ThreatLevel.warning;
+      description = 'Tin tức chưa được cấp phép';
+      confidence = 0.8;
     } else if (result == 1) {
       threatLevel = ThreatLevel.dangerous;
-      description = 'Domain is dangerous (result=$result)';
+      description = 'Tên miền nguy hiểm';
       confidence = 0.95;
-      debugPrint('⚠️ Result: DANGEROUS (result=$result)');
     } else {
-      // Other result codes - treat as warning
       threatLevel = ThreatLevel.warning;
-      description = 'Domain has issues: $typeDomain (result=$result)';
+      description = typeDomain.isNotEmpty ? typeDomain : 'Cảnh báo (result=$result)';
       confidence = 0.7;
-      debugPrint('⚠️ Result: WARNING (result=$result, type=$typeDomain)');
     }
 
-    final safeBrowsingResult = SafeBrowsingResult(
+    return SafeBrowsingResult(
       url: domain,
       threatLevel: threatLevel,
       threatTypes: result == 1 ? ['DANGEROUS'] : [],
@@ -388,10 +381,10 @@ class SafeBrowsingClient {
       source: 'custom_api',
       description: description,
       timestamp: DateTime.now(),
+      apiResult: result,
+      typeDomain: typeDomain.isNotEmpty ? typeDomain : null,
+      notes: notes,
     );
-    
-    debugPrint('📋 Created SafeBrowsingResult: threatLevel=${safeBrowsingResult.threatLevel}, description=${safeBrowsingResult.description}');
-    return safeBrowsingResult;
   }
 
   /// Cache result
@@ -464,6 +457,10 @@ class SafeBrowsingResult {
   final String source;
   final String description;
   final DateTime timestamp;
+  // Extra fields from custom API
+  final int? apiResult;       // raw result code: 0=safe, 1=dangerous, 21=unlicensed_news
+  final String? typeDomain;   // domain category from API
+  final List<String> notes;   // note[] array from API
 
   const SafeBrowsingResult({
     required this.url,
@@ -473,6 +470,9 @@ class SafeBrowsingResult {
     required this.source,
     required this.description,
     required this.timestamp,
+    this.apiResult,
+    this.typeDomain,
+    this.notes = const [],
   });
 
   bool get isSafe => threatLevel == ThreatLevel.safe;
@@ -489,6 +489,9 @@ class SafeBrowsingResult {
       'source': source,
       'description': description,
       'timestamp': timestamp.toIso8601String(),
+      'apiResult': apiResult,
+      'typeDomain': typeDomain,
+      'notes': notes,
     };
   }
 
@@ -505,6 +508,9 @@ class SafeBrowsingResult {
       source: json['source'] as String,
       description: json['description'] as String,
       timestamp: DateTime.parse(json['timestamp'] as String),
+      apiResult: json['apiResult'] as int?,
+      typeDomain: json['typeDomain'] as String?,
+      notes: (json['notes'] as List<dynamic>?)?.cast<String>() ?? [],
     );
   }
 }

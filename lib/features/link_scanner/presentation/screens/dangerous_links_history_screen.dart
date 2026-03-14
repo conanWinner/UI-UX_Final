@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:easy_localization/easy_localization.dart';
+import '../../../../app/theme/color_schemes.dart';
+import '../../../../app/theme/typography.dart';
 import '../widgets/dangerous_link_warning_dialog.dart';
-import '../../data/services/demo_dangerous_links_service.dart';
 import '../../../home/data/services/url_scan_history_service.dart';
 
 class DangerousLinksHistoryScreen extends StatefulWidget {
@@ -16,11 +17,10 @@ class _DangerousLinksHistoryScreenState extends State<DangerousLinksHistoryScree
   static const _channel = MethodChannel('shieldnet_dangerous_links');
   
   List<DangerousLinkRecord> _dangerousLinks = [];
-  List<UrlScanHistoryItem> _urlScanHistory = [];
+  List<UrlScanHistoryItem> _scannedLinks = [];
   LinkStatistics _statistics = LinkStatistics();
   bool _isLoading = true;
   String _selectedFilter = 'all'; // all, dangerous, warning
-  String _selectedTab = 'bubble'; // bubble, manual
   
   @override
   void initState() {
@@ -35,13 +35,22 @@ class _DangerousLinksHistoryScreenState extends State<DangerousLinksHistoryScree
       // Load dangerous links and statistics from Android
       final result = await _channel.invokeMethod('getDangerousLinksWithStats');
       
+      // Load manually scanned dangerous links from local storage
+      final scannedLinks = await UrlScanHistoryService.instance.getDangerousLinks();
+      
       if (result != null) {
         final linksData = result['links'] as List<dynamic>? ?? [];
         final statsData = result['statistics'] as Map<dynamic, dynamic>? ?? {};
         
         setState(() {
           _dangerousLinks = linksData.map((item) => DangerousLinkRecord.fromMap(item)).toList();
+          _scannedLinks = scannedLinks;
           _statistics = LinkStatistics.fromMap(statsData);
+          _isLoading = false;
+        });
+      } else {
+         setState(() {
+          _scannedLinks = scannedLinks;
           _isLoading = false;
         });
       }
@@ -51,32 +60,64 @@ class _DangerousLinksHistoryScreenState extends State<DangerousLinksHistoryScree
     }
   }
   
-  List<DangerousLinkRecord> get _filteredLinks {
+  List<dynamic> get _filteredLinks {
+    // Merge both types of links
+    final List<dynamic> allLinks = [..._dangerousLinks, ..._scannedLinks];
+    
+    // Sort combined by date (assuming both have detectable date fields... we'll do best effort later in rendering)
+    
     switch (_selectedFilter) {
       case 'dangerous':
-        return _dangerousLinks.where((link) => link.riskLevel == 'dangerous').toList();
+        return [
+          ..._dangerousLinks.where((link) => link.riskLevel == 'dangerous'),
+          ..._scannedLinks.where((link) => link.riskScore >= 70)
+        ];
       case 'warning':
-        return _dangerousLinks.where((link) => link.riskLevel == 'warning').toList();
+        return [
+          ..._dangerousLinks.where((link) => link.riskLevel == 'warning'),
+          ..._scannedLinks.where((link) => link.riskScore >= 50 && link.riskScore < 70)
+        ];
       default:
-        return _dangerousLinks;
+        return allLinks;
     }
   }
   
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.default10,
       appBar: AppBar(
-        title: Text('link_scanner.history.title'.tr()),
-        backgroundColor: Colors.red.shade50,
-        foregroundColor: Colors.red.shade800,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        leading: IconButton(
+          icon: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.neutral0,
+              shape: BoxShape.circle,
+              boxShadow: [
+                 BoxShadow(
+                  color: AppColors.default90.withOpacity(0.08),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                )
+              ],
+            ),
+            child: const Icon(Icons.arrow_back, color: AppColors.neutral90, size: 20),
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'link_scanner.history.title'.tr(),
+          style: AppTypography.h4.copyWith(
+            color: AppColors.neutral90,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: _createDemoData,
-            tooltip: 'common.messages.demoDataCreated'.tr(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_sweep),
+            icon: const Icon(Icons.delete_sweep, color: AppColors.danger),
             onPressed: _showClearConfirmDialog,
             tooltip: 'common.buttons.deleteAll'.tr(),
           ),
@@ -110,90 +151,97 @@ class _DangerousLinksHistoryScreenState extends State<DangerousLinksHistoryScree
   }
   
   Widget _buildStatisticsCard() {
+    int totalDangerous = _statistics.totalDangerousLinks + _scannedLinks.where((l) => l.riskScore >= 70).length;
+    int totalWarning = _statistics.totalWarningLinks + _scannedLinks.where((l) => l.riskScore >= 50 && l.riskScore < 70).length;
+    int totalAppScans = _statistics.totalScans + _scannedLinks.length;
+    
     return Container(
       margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.shade200),
+        color: AppColors.neutral0,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.danger.withOpacity(0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+        border: Border.all(color: AppColors.danger.withOpacity(0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.analytics, color: Colors.red.shade700),
-              const SizedBox(width: 8),
-              Text(
-                'Thống kê bảo mật',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.red.shade800,
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  gradient: AppGradients.gradientDanger,
+                  borderRadius: BorderRadius.circular(10),
                 ),
+                child: const Icon(Icons.security_rounded, color: AppColors.neutral0, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Thống kê rủi ro trích xuất',
+                style: AppTypography.h3.copyWith(color: AppColors.neutral100),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
           Row(
             children: [
               Expanded(
                 child: _buildStatItem(
-                  '🚨 Nguy hiểm',
-                  '${_statistics.totalDangerousLinks}',
-                  Colors.red,
+                  'Nguy hiểm',
+                  '$totalDangerous',
+                  AppColors.danger,
+                  Icons.dangerous_rounded,
                 ),
               ),
+              Container(width: 1, height: 40, color: AppColors.neutral30),
               Expanded(
                 child: _buildStatItem(
-                  '⚠️ Cảnh báo',
-                  '${_statistics.totalWarningLinks}',
-                  Colors.orange,
+                  'Cảnh báo',
+                  '$totalWarning',
+                  AppColors.warning,
+                  Icons.warning_rounded,
                 ),
               ),
+              Container(width: 1, height: 40, color: AppColors.neutral30),
               Expanded(
                 child: _buildStatItem(
-                  '🔍 Lần quét',
-                  '${_statistics.totalScans}',
-                  Colors.blue,
+                  'Lần quét',
+                  '$totalAppScans',
+                  AppColors.info,
+                  Icons.search_rounded,
                 ),
               ),
             ],
           ),
-          if (_statistics.lastScanDate.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(
-              'Quét gần nhất: ${_statistics.lastScanDate}',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey.shade600,
-              ),
-            ),
-          ],
         ],
       ),
     );
   }
   
-  Widget _buildStatItem(String label, String value, Color color) {
+  Widget _buildStatItem(String label, String value, Color color, IconData icon) {
     return Column(
       children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(height: 8),
         Text(
           value,
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
+          style: AppTypography.display2.copyWith(
             color: color,
+            height: 1.0,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           label,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey.shade600,
-          ),
+          style: AppTypography.labelSmall.copyWith(color: AppColors.neutral60),
           textAlign: TextAlign.center,
         ),
       ],
@@ -201,48 +249,64 @@ class _DangerousLinksHistoryScreenState extends State<DangerousLinksHistoryScree
   }
   
   Widget _buildFilterTabs() {
+    int totalDangerous = _statistics.totalDangerousLinks + _scannedLinks.where((l) => l.riskScore >= 70).length;
+    int totalWarning = _statistics.totalWarningLinks + _scannedLinks.where((l) => l.riskScore >= 50 && l.riskScore < 70).length;
+    
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.neutral20,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         children: [
-          Expanded(child: _buildFilterTab('all', 'Tất cả', _dangerousLinks.length)),
-          Expanded(child: _buildFilterTab('dangerous', 'Nguy hiểm', _statistics.totalDangerousLinks)),
-          Expanded(child: _buildFilterTab('warning', 'Cảnh báo', _statistics.totalWarningLinks)),
+          Expanded(child: _buildFilterTab('all', 'Tất cả', _dangerousLinks.length + _scannedLinks.length, AppColors.primary)),
+          Expanded(child: _buildFilterTab('dangerous', 'Nguy hiểm', totalDangerous, AppColors.danger)),
+          Expanded(child: _buildFilterTab('warning', 'Cảnh báo', totalWarning, AppColors.warning)),
         ],
       ),
     );
   }
   
-  Widget _buildFilterTab(String filter, String label, int count) {
+  Widget _buildFilterTab(String filter, String label, int count, Color activeColor) {
     final isSelected = _selectedFilter == filter;
     
     return GestureDetector(
       onTap: () => setState(() => _selectedFilter = filter),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: isSelected ? Colors.red : Colors.transparent,
-              width: 2,
-            ),
-          ),
+          color: isSelected ? AppColors.neutral0 : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: isSelected ? [
+            BoxShadow(
+              color: AppColors.default90.withOpacity(0.05),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            )
+          ] : null,
         ),
         child: Column(
           children: [
             Text(
               label,
-              style: TextStyle(
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? Colors.red : Colors.grey.shade600,
+              style: AppTypography.labelMedium.copyWith(
+                color: isSelected ? activeColor : AppColors.neutral60,
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              '($count)',
-              style: TextStyle(
-                fontSize: 12,
-                color: isSelected ? Colors.red : Colors.grey.shade500,
+            const SizedBox(height: 2),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: isSelected ? activeColor.withOpacity(0.1) : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$count',
+                style: AppTypography.labelSmall.copyWith(
+                  color: isSelected ? activeColor : AppColors.neutral50,
+                ),
               ),
             ),
           ],
@@ -254,16 +318,45 @@ class _DangerousLinksHistoryScreenState extends State<DangerousLinksHistoryScree
   Widget _buildLinksList() {
     final filteredLinks = _filteredLinks;
     
+    // Sort combined list so latest comes first (rough best-effort map handling here)
+    filteredLinks.sort((a, b) {
+      DateTime timeA;
+      DateTime timeB;
+      if (a is DangerousLinkRecord) {
+        // try to parse or use dummy
+        try {
+          timeA = DateTime.parse(a.detectedAt); // if ISO format
+        } catch (_) {
+          timeA = DateTime.now().subtract(const Duration(days: 365)); // fallback
+        }
+      } else {
+        timeA = (a as UrlScanHistoryItem).scannedAt;
+      }
+      
+      if (b is DangerousLinkRecord) {
+         try {
+          timeB = DateTime.parse(b.detectedAt);
+        } catch (_) {
+           timeB = DateTime.now().subtract(const Duration(days: 365));
+        }
+      } else {
+        timeB = (b as UrlScanHistoryItem).scannedAt;
+      }
+      
+      return timeB.compareTo(timeA); // newest first
+    });
+    
     if (filteredLinks.isEmpty) {
       return _buildEmptyState();
     }
     
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       itemCount: filteredLinks.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        final link = filteredLinks[index];
-        return _buildLinkItem(link, index);
+        final linkData = filteredLinks[index];
+        return _buildLinkItemExt(linkData, index);
       },
     );
   }
@@ -273,139 +366,215 @@ class _DangerousLinksHistoryScreenState extends State<DangerousLinksHistoryScree
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.security,
-            size: 64,
-            color: Colors.grey.shade400,
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppColors.neutral20,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.shield_outlined,
+              size: 48,
+              color: AppColors.neutral50,
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
           Text(
             'Chưa có link nguy hiểm nào',
-            style: TextStyle(
-              fontSize: 18,
-              color: Colors.grey.shade600,
-            ),
+            style: AppTypography.h3.copyWith(color: AppColors.neutral80),
           ),
           const SizedBox(height: 8),
           Text(
-            'Sử dụng bubble để quét link trên màn hình',
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.grey.shade500,
-            ),
+            'Lịch sử an toàn. Hệ thống không phát hiện rủi ro.',
+            style: AppTypography.bodySmall.copyWith(color: AppColors.neutral60),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
     );
   }
   
-  Widget _buildLinkItem(DangerousLinkRecord link, int index) {
-    final isDangerous = link.riskLevel == 'dangerous';
-    final color = isDangerous ? Colors.red : Colors.orange;
-    final icon = isDangerous ? Icons.dangerous : Icons.warning;
+  Widget _buildLinkItemExt(dynamic linkData, int index) {
+    bool isDangerous = false;
+    String url = '';
+    String time = '';
+    String source = '';
+    String contextInfo = '';
+    String idOrKey = '';
+    
+    if (linkData is DangerousLinkRecord) {
+      isDangerous = linkData.riskLevel == 'dangerous';
+      url = linkData.url;
+      time = linkData.detectedAt;
+      source = 'Phát hiện ngầm (${linkData.appPackage})';
+      contextInfo = linkData.context;
+      idOrKey = linkData.id;
+    } else if (linkData is UrlScanHistoryItem) {
+      isDangerous = linkData.riskScore >= 70;
+      url = linkData.url;
+      time = DateFormat('dd/MM/yyyy HH:mm:ss').format(linkData.scannedAt);
+      source = 'Quét thủ công';
+      contextInfo = linkData.description;
+      idOrKey = linkData.url;
+    }
+    
+    final color = isDangerous ? AppColors.danger : AppColors.warning;
+    final icon = isDangerous ? Icons.gpp_bad_rounded : Icons.warning_amber_rounded;
     
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: color.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.shade200),
+        color: AppColors.neutral0,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.default90.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          )
+        ],
+        border: Border.all(color: color.withOpacity(0.2)),
       ),
-      child: ListTile(
-        onTap: () => DangerousLinkWarningDialog.show(context, link),
-        contentPadding: const EdgeInsets.all(16),
-        leading: CircleAvatar(
-          backgroundColor: color.shade100,
-          child: Icon(icon, color: color.shade700),
-        ),
-        title: Text(
-          link.url,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            if (linkData is DangerousLinkRecord) {
+               DangerousLinkWarningDialog.show(context, linkData);
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: color, size: 24),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        url,
+                        style: AppTypography.labelLarge.copyWith(
+                          color: AppColors.neutral100,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 8),
+                      if (contextInfo.isNotEmpty) ...[
+                        Text(
+                          '"$contextInfo"',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.neutral60,
+                            fontStyle: FontStyle.italic,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      Row(
+                        children: [
+                          Icon(Icons.access_time_rounded, size: 12, color: AppColors.neutral50),
+                          const SizedBox(width: 4),
+                          Text(
+                            time,
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColors.neutral50,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Icon(Icons.source_rounded, size: 12, color: AppColors.neutral50),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              source,
+                              style: AppTypography.labelSmall.copyWith(
+                                color: AppColors.neutral50,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  icon: const Icon(Icons.more_vert_rounded, color: AppColors.neutral50),
+                  onSelected: (value) => _handleLinkAction(value, linkData, idOrKey),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'copy',
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                           Icon(Icons.copy_rounded, size: 18, color: AppColors.neutral80),
+                           const SizedBox(width: 12),
+                           Text('Sao chép URL', style: AppTypography.bodyMedium),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.danger),
+                          const SizedBox(width: 12),
+                          Text('Xóa', style: AppTypography.bodyMedium.copyWith(color: AppColors.danger)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (link.context.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                '📝 ${link.context}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey.shade600,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-            const SizedBox(height: 8),
-            Text(
-              '🕒 ${link.detectedAt}',
-              style: TextStyle(
-                fontSize: 11,
-                color: Colors.grey.shade500,
-              ),
-            ),
-            if (link.reason.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                '💡 ${link.reason}',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: color.shade700,
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
-            ],
-          ],
-        ),
-        trailing: PopupMenuButton<String>(
-          onSelected: (value) => _handleLinkAction(value, link),
-          itemBuilder: (context) => [
-            const PopupMenuItem(
-              value: 'copy',
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.copy, size: 16),
-                  SizedBox(width: 8),
-                  Text('Sao chép URL'),
-                ],
-              ),
-            ),
-            const PopupMenuItem(
-              value: 'delete',
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.delete, size: 16, color: Colors.red),
-                  SizedBox(width: 8),
-                  Text('Xóa', style: TextStyle(color: Colors.red)),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );
   }
   
-  void _handleLinkAction(String action, DangerousLinkRecord link) async {
+  void _handleLinkAction(String action, dynamic linkData, String idOrKey) async {
     switch (action) {
       case 'copy':
-        await Clipboard.setData(ClipboardData(text: link.url));
+        String urlToCopy = '';
+        if (linkData is DangerousLinkRecord) {
+           urlToCopy = linkData.url;
+        } else if (linkData is UrlScanHistoryItem) {
+           urlToCopy = linkData.url;
+        }
+        await Clipboard.setData(ClipboardData(text: urlToCopy));
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Đã sao chép URL')),
+            SnackBar(
+              content: const Text('Đã sao chép URL'),
+              backgroundColor: AppColors.neutral90,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
           );
         }
         break;
       case 'delete':
-        await _deleteDangerousLink(link.id);
+        if (linkData is DangerousLinkRecord) {
+           await _deleteDangerousLink(idOrKey);
+        } else {
+           await UrlScanHistoryService.instance.removeItem(idOrKey);
+           await _loadDangerousLinks(); // Reload
+        }
         break;
     }
   }
@@ -417,7 +586,12 @@ class _DangerousLinksHistoryScreenState extends State<DangerousLinksHistoryScree
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã xóa link nguy hiểm')),
+          SnackBar(
+            content: const Text('Đã xóa link nguy hiểm'),
+            backgroundColor: AppColors.neutral90,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
         );
       }
     } catch (e) {
@@ -429,23 +603,28 @@ class _DangerousLinksHistoryScreenState extends State<DangerousLinksHistoryScree
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Xóa tất cả lịch sử?'),
-        content: const Text(
+        title: Text('Xóa tất cả lịch sử?', style: AppTypography.h3),
+        content: Text(
           'Bạn có chắc muốn xóa tất cả lịch sử link nguy hiểm? '
           'Hành động này không thể hoàn tác.',
+          style: AppTypography.bodyMedium,
         ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Hủy'),
+            child: Text('Hủy', style: AppTypography.labelLarge.copyWith(color: AppColors.neutral60)),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () {
               Navigator.pop(context);
               _clearAllDangerousLinks();
             },
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Xóa tất cả'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            child: Text('Xóa tất cả', style: AppTypography.labelLarge.copyWith(color: AppColors.neutral0)),
           ),
         ],
       ),
@@ -456,36 +635,23 @@ class _DangerousLinksHistoryScreenState extends State<DangerousLinksHistoryScree
     try {
       await _channel.invokeMethod('clearAllDangerousLinks');
       await _loadDangerousLinks(); // Reload data
+      await UrlScanHistoryService.instance.clearHistory();
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã xóa tất cả lịch sử')),
+           SnackBar(
+            content: const Text('Đã xóa tất cả lịch sử'),
+            backgroundColor: AppColors.neutral90,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
         );
       }
     } catch (e) {
       debugPrint('Error clearing dangerous links: $e');
     }
   }
-  
-  Future<void> _createDemoData() async {
-    try {
-      await DemoDangerousLinksService.createDemoData();
-      await _loadDangerousLinks(); // Reload data
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã tạo dữ liệu demo')),
-        );
-      }
-    } catch (e) {
-      debugPrint('Error creating demo data: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Lỗi tạo dữ liệu demo')),
-        );
-      }
-    }
-  }
+
 }
 
 // Data classes for dangerous links

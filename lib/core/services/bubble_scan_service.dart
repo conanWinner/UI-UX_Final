@@ -1,7 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../features/home/data/services/text_scan_service.dart';
 import '../../features/home/data/models/text_scan_result.dart';
+import '../../features/bubble_protection/data/services/safe_browsing_client.dart';
+import '../../features/bubble_protection/data/services/security_analyzer.dart';
+import '../../features/bubble_protection/presentation/widgets/bubble_scan_warning_dialog.dart';
 
 /// Service to handle bubble scan events from native Android
 class BubbleScanService {
@@ -16,11 +20,7 @@ class BubbleScanService {
 
   /// Initialize the service with navigator key
   static void initialize(GlobalKey<NavigatorState> navigatorKey) {
-    debugPrint('🔧 BubbleScanService.initialize called with navigatorKey');
     _navigatorKey = navigatorKey;
-    debugPrint('✅ Navigator key set');
-
-    // Setup handler if not already done
     if (!_handlerSetup) {
       _setupMethodCallHandler();
     }
@@ -28,115 +28,231 @@ class BubbleScanService {
 
   /// Setup method call handler to receive events from native (can be called early)
   static void setupHandler() {
-    if (_handlerSetup) {
-      debugPrint('⚠️ Handler already setup');
-      return;
-    }
-    debugPrint('🔧 Setting up MethodChannel handler (early init)...');
+    if (_handlerSetup) return;
     _setupMethodCallHandler();
   }
 
   /// Setup method call handler to receive events from native
   static void _setupMethodCallHandler() {
-    debugPrint('🔧 Setting up MethodChannel handler...');
-
     _channel.setMethodCallHandler((call) async {
-      debugPrint('📱 Received method call from native: ${call.method}');
-      debugPrint('📱 Method arguments: ${call.arguments}');
-
-      switch (call.method) {
-        case 'onTextScanned':
-          final text = call.arguments as String?;
-          debugPrint('📝 Text scanned event received: $text');
-
-          if (text != null && text.isNotEmpty) {
-            debugPrint('✅ Calling _handleTextScanned with text');
-            await _handleTextScanned(text);
-          } else {
-            debugPrint('⚠️ Received empty text from scan');
-          }
-          break;
-        default:
-          debugPrint('⚠️ Unknown method: ${call.method}');
+      if (call.method == 'onTextScanned') {
+        final payload = call.arguments as String?;
+        if (payload != null && payload.isNotEmpty) {
+          await _handlePayload(payload);
+        }
       }
     });
-
     _handlerSetup = true;
-    debugPrint('✅ BubbleScanService MethodChannel handler setup complete');
   }
 
-  /// Get current context from navigator key
-  static BuildContext? get _context {
-    final context = _navigatorKey?.currentContext;
-    debugPrint('🔍 Getting context from navigatorKey: ${context != null ? "✅ Available" : "❌ NULL"}');
-    return context;
-  }
+  /// Get current context from navigator key (internal use)
+  static BuildContext? get _context => _navigatorKey?.currentContext;
 
-  /// Handle scanned text - call API and send result to Kotlin
-  static Future<void> _handleTextScanned(String text) async {
-    // Prevent spam - if already scanning, skip
+  /// Public getter for navigator context (used by BubbleController)
+  static BuildContext? get navigatorContext => _navigatorKey?.currentContext;
+
+  /// Handle payload from Kotlin - can be JSON (new format) or plain text (legacy)
+  static Future<void> _handlePayload(String payload) async {
     if (_isScanning) {
-      debugPrint('⚠️ Scan already in progress, ignoring new request');
+      debugPrint('⚠️ Scan already in progress, ignoring.');
       return;
     }
 
-    debugPrint('📝 Handling scanned text: ${text.substring(0, text.length > 50 ? 50 : text.length)}...');
-
-    final context = _context;
-    if (context == null) {
-      debugPrint('❌ Navigator context is NULL - cannot proceed');
-      return;
-    }
-
-    if (!context.mounted) {
-      debugPrint('❌ Context not mounted');
-      return;
-    }
-
-    debugPrint('✅ Context is available and mounted');
+    // NOTE: không check context ở đây - API calls không cần context
+    // Context chỉ cần khi show dialog, sẽ check sau
 
     try {
       _isScanning = true;
-      debugPrint('🔔 Setting _isScanning = true');
 
-      // Native notification is shown from Kotlin side
-      // Call API to scan text
-      debugPrint('🔄 Creating TextScanService...');
-      final service = TextScanService.create();
-      debugPrint('🔄 Calling API to scan text...');
+      Map<String, dynamic>? jsonPayload;
+      try {
+        jsonPayload = jsonDecode(payload) as Map<String, dynamic>;
+      } catch (_) {
+        jsonPayload = null;
+      }
 
-      final result = await service.scanText(text);
-      debugPrint('✅ API scan completed: isSafe=${result.isSafe}, label=${result.label}');
+      if (jsonPayload != null) {
+        final scanType = jsonPayload['scanType'] as String? ?? 'text_only';
+        final urls = (jsonPayload['urls'] as List?)?.cast<String>() ?? [];
+        final fullText = jsonPayload['fullText'] as String? ?? '';
+        final textWithoutLinks = jsonPayload['textWithoutLinks'] as String? ?? '';
 
-      // Send result back to Kotlin to show overlay popup
-      // Kotlin will also dismiss the scanning notification
-      debugPrint('📤 Sending result back to Kotlin...');
-      await _sendResultToKotlin(result);
+        debugPrint('');
+        debugPrint('╔═════════════════════════════════════════');
+        debugPrint('║ [SCAN START] scanType: $scanType');
+        debugPrint('║ urls (${urls.length}): $urls');
+        debugPrint('║ text: ${textWithoutLinks.length > 100 ? '${textWithoutLinks.substring(0, 100)}...' : textWithoutLinks}');
+        debugPrint('╚═════════════════════════════════════════');
 
+        await _handleScanCase(scanType, urls, fullText, textWithoutLinks);
+      } else {
+        await _handleScanCase('text_only', [], payload, payload);
+      }
     } catch (e) {
       debugPrint('❌ Error in bubble scan: $e');
-      final currentContext = _context;
-      if (currentContext != null && currentContext.mounted) {
-        _showErrorSnackBar(e.toString());
-      }
     } finally {
-      _isScanning = false;
+      // Đảm bảo luôn release dù có exception
+      if (_isScanning) {
+        _isScanning = false;
+        debugPrint('🔓 Scan lock released (finally)');
+      }
     }
   }
 
-  /// Send scan result back to Kotlin to show overlay popup
-  static Future<void> _sendResultToKotlin(TextScanResult result) async {
-    try {
-      // Prepare data to send
-      final data = {
-        'isSafe': result.isSafe,
-        'label': result.label,
-        'evidence': result.evidence,
-        'recommendation': result.recommendation,
-      };
+  /// Handle 3 scan cases — scans APIs then shows Flutter dialog
+  static Future<void> _handleScanCase(
+    String scanType,
+    List<String> urls,
+    String fullText,
+    String textWithoutLinks,
+  ) async {
+    TextScanResult? textResult;
+    final urlThreats = <ThreatInfo>[];
 
-      await _channel.invokeMethod('showScanResult', data);
-      debugPrint('✅ Result sent to Kotlin');
+    // ─── Run scans in parallel ───
+    final List<Future<void>> tasks = [];
+
+    // Text scan task
+    if (scanType == 'text_only' || scanType == 'links_and_text') {
+      final textToScan = textWithoutLinks.isNotEmpty ? textWithoutLinks : fullText;
+      if (textToScan.trim().length >= 10) {
+        tasks.add(() async {
+          try {
+            textResult = await TextScanService.create().scanText(textToScan);
+          } catch (e) {
+            debugPrint('┌─── [TEXT API] ERROR ───');
+            debugPrint('│ $e');
+            debugPrint('└───────────────────────');
+          }
+        }());
+      }
+    }
+
+    // URL scan task
+    if ((scanType == 'links_only' || scanType == 'links_and_text') && urls.isNotEmpty) {
+      tasks.add(() async {
+        final client = DomainScanService.instance;
+        await client.initialize();
+        for (final url in urls) {
+          try {
+            debugPrint('');
+            debugPrint('┌─── [URL API] REQUEST ───');
+            debugPrint('│ URL: $url');
+
+            final result = await client.checkUrl(url);
+
+            urlThreats.add(ThreatInfo(
+              url: result.url,
+              level: result.threatLevel,
+              source: ThreatSource.safeBrowsingApi,
+              description: result.description,
+              confidence: result.confidence,
+              timestamp: result.timestamp,
+              apiResult: result.apiResult,
+              typeDomain: result.typeDomain,
+              notes: result.notes,
+            ));
+
+            debugPrint('│ ✅ RESPONSE:');
+            debugPrint('│   Level      : ${result.threatLevel.name}');
+            debugPrint('│   Confidence : ${result.confidence}');
+            debugPrint('│   Description: ${result.description}');
+            debugPrint('└──────────────────────────');
+          } catch (e) {
+            debugPrint('│ ❌ ERROR: $e');
+            debugPrint('└──────────────────────────');
+          }
+        }
+      }());
+    }
+
+    await Future.wait(tasks);
+
+    // ─── Summary ───
+    final dangerousUrls = urlThreats.where((r) => r.isDangerous).toList();
+    final warningUrls = urlThreats.where((r) => r.isWarning).toList();
+    final safeUrls = urlThreats.where((r) => r.isSafe).toList();
+    final hasDangerousUrl = dangerousUrls.isNotEmpty;
+    final hasWarningUrl = warningUrls.isNotEmpty;
+    final hasDangerousText = textResult != null && !textResult!.isSafe;
+
+    debugPrint('');
+    debugPrint('╔══════════════════════════════════════════');
+    debugPrint('║ [SCAN] KẾT QUẢ TỔNG HỢP');
+    debugPrint('║──────────────────────────────────────────');
+    if (urlThreats.isNotEmpty) {
+      debugPrint('║ 🔗 URL: ${safeUrls.length} safe, ${warningUrls.length} warning, ${dangerousUrls.length} dangerous');
+    } else {
+      debugPrint('║ 🔗 URL: không có');
+    }
+    if (textResult != null) {
+      debugPrint('║ 📝 TEXT: ${textResult!.isSafe ? "✅ An toàn" : "🚨 ${textResult!.label}"}');
+    } else {
+      debugPrint('║ 📝 TEXT: không quét');
+    }
+    debugPrint('║──────────────────────────────────────────');
+    debugPrint('║ ➡️  VERDICT: ${(hasDangerousUrl || hasWarningUrl || hasDangerousText) ? "⚠️ CÓ MỐI ĐE DỌA" : "✅ AN TOÀN"}');
+    debugPrint('╚══════════════════════════════════════════');
+
+    // ─── Show Flutter dialog (new premium UI) ───
+    final hasAnyThreat = hasDangerousUrl || hasWarningUrl || hasDangerousText;
+    final threatUrlsOnly = urlThreats.where((r) => !r.isSafe).toList();
+
+    // Always send result back to Kotlin to unlock scanning + dismiss notification
+    // Truyền đầy đủ data để Kotlin hiển thị popup chi tiết
+    await _sendResultToKotlin(
+      isSafe: !hasAnyThreat,
+      label: hasAnyThreat ? 'NGUY HIỂM' : 'AN TOÀN',
+      evidence: [],
+      recommendation: [],
+      urlResults: urlThreats.map((t) => {
+        'url': t.url,
+        'level': t.level.name,
+        'confidence': t.confidence,
+        'typeDomain': t.typeDomain ?? '',
+        'apiResult': t.apiResult ?? 0,
+        'notes': t.notes,
+      }).toList(),
+      textLabel: textResult?.isSafe == false ? 'NGUY HIỂM' : (textResult != null ? 'AN TOÀN' : ''),
+      textType: textResult?.apiType ?? -1,
+      textModel: textResult?.model ?? '',
+      textScanned: textResult != null,
+    );
+
+    // Release lock TRƯỚC khi show dialog - cho phép scan tiếp trong khi dialog đang mở
+    _isScanning = false;
+    debugPrint('🔓 Scan lock released (before dialog)');
+    // Dialog được show bởi ScanResultActivity (native launch) - không show ở đây
+  }
+
+  /// Send scan result back to Kotlin to unlock scanning and dismiss notification
+  static Future<void> _sendResultToKotlin({
+    required bool isSafe,
+    required String label,
+    required List<String> evidence,
+    required List<String> recommendation,
+    int? apiType,
+    String? model,
+    List<Map<String, dynamic>>? urlResults,
+    String? textLabel,
+    int? textType,
+    String? textModel,
+    bool? textScanned,
+  }) async {
+    try {
+      await _channel.invokeMethod('showScanResult', {
+        'isSafe': isSafe,
+        'label': label,
+        'evidence': evidence,
+        'recommendation': recommendation,
+        if (apiType != null) 'apiType': apiType,
+        if (model != null) 'model': model,
+        if (urlResults != null) 'urlResults': urlResults,
+        if (textLabel != null) 'textLabel': textLabel,
+        if (textType != null) 'textType': textType,
+        if (textModel != null) 'textModel': textModel,
+        if (textScanned != null) 'textScanned': textScanned,
+      });
     } catch (e) {
       debugPrint('❌ Error sending result to Kotlin: $e');
     }

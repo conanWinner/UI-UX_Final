@@ -574,24 +574,21 @@ class _BubbleSettingsScreenState extends State<BubbleSettingsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Xác nhận đặt lại'),
-        content: const Text(
-          'Bạn có chắc chắn muốn đặt lại tất cả cài đặt về mặc định? '
-          'Hành động này không thể hoàn tác.',
-        ),
+        title: Text('bubble.settings.confirmReset'.tr()),
+        content: Text('bubble.settings.resetMessage'.tr()),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Hủy'),
+            child: Text('common.buttons.cancel'.tr()),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(context);
               _resetSettings();
             },
-            child: const Text(
-              'Đặt lại',
-              style: TextStyle(color: AppColors.danger),
+            child: Text(
+              'settings.advanced.reset'.tr(),
+              style: const TextStyle(color: AppColors.danger),
             ),
           ),
         ],
@@ -605,8 +602,8 @@ class _BubbleSettingsScreenState extends State<BubbleSettingsScreen> {
     });
     
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Cài đặt đã được đặt lại về mặc định'),
+      SnackBar(
+        content: Text('bubble.settings.resetSuccess'.tr()),
         backgroundColor: AppColors.info,
       ),
     );

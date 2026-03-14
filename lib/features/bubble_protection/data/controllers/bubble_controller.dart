@@ -6,6 +6,10 @@ import '../models/bubble_state.dart';
 import '../models/bubble_configuration.dart';
 import '../services/bubble_method_channel.dart';
 import '../services/security_analyzer.dart';
+import '../../../../features/home/data/services/text_scan_service.dart';
+import '../../../../features/home/data/models/text_scan_result.dart';
+import '../../presentation/widgets/bubble_scan_warning_dialog.dart';
+import '../../../../core/services/bubble_scan_service.dart'; // For navigatorKey access
 
 /// Controller for managing bubble state, animations, and interactions
 class BubbleController extends ChangeNotifier {
@@ -219,88 +223,148 @@ class BubbleController extends ChangeNotifier {
   /// Perform quick scan operation - Flutter handles API calls
   Future<void> _performQuickScan() async {
     try {
-      debugPrint('🫧 BubbleController: Starting quick scan...');
-      
       // Update bubble appearance for scanning
       await BubbleMethodChannel.updateBubbleState(
         state: 'scanning',
         color: _configuration.scanningColor.value,
       );
       
-      // Step 1: Get URLs from native (AccessibilityService)
-      debugPrint('🫧 BubbleController: Getting URLs from native...');
-      final scannedUrls = await BubbleMethodChannel.scanScreenForUrls();
+      // Step 1: Get content and links from native
+      final scanResultMap = await BubbleMethodChannel.scanContentAndLinks();
       
-      if (scannedUrls != null && scannedUrls.isNotEmpty) {
-        debugPrint('🫧 BubbleController: Found ${scannedUrls.length} URLs on screen: $scannedUrls');
-        
-        // Step 2: Check URLs safety using Flutter SecurityAnalyzer
-        final analyzer = SecurityAnalyzer.instance;
-        final results = <ThreatInfo>[];
-        
-        for (int i = 0; i < scannedUrls.length; i++) {
-          final url = scannedUrls[i];
-          debugPrint('🫧 BubbleController: Checking URL ${i + 1}/${scannedUrls.length}: $url');
-          
-          try {
-            final result = await analyzer.checkUrlSafety(url);
-            results.add(result);
-            debugPrint('🫧 BubbleController: URL $url -> ${result.level}');
-            
-            // If any dangerous threat found, show warning immediately
-            if (result.isDangerous) {
-              debugPrint('🫧 BubbleController: DANGEROUS threat detected, showing warning!');
-              await showWarning();
-              debugPrint('Dangerous threat detected: ${result.description}');
-              break;
-            }
-          } catch (e) {
-            debugPrint('🫧 BubbleController: Error checking URL $url: $e');
-          }
-        }
-        
-        // Log scan results
-        final dangerousCount = results.where((r) => r.isDangerous).length;
-        final warningCount = results.where((r) => r.isWarning).length;
-        final safeCount = results.where((r) => r.isSafe).length;
-        
-        debugPrint('🫧 BubbleController: Quick scan completed: ${results.length} URLs checked, '
-                  '$dangerousCount dangerous, $warningCount warnings, $safeCount safe');
-        
-        // Show warning if any threats found
-        if (dangerousCount > 0 || warningCount > 0) {
-          debugPrint('🫧 BubbleController: Threats found, showing warning bubble');
-          await showWarning();
-        } else {
-          debugPrint('🫧 BubbleController: All URLs are safe, no warning needed');
-        }
-      } else {
-        debugPrint('🫧 BubbleController: No URLs found on current screen');
+      if (scanResultMap == null || scanResultMap['success'] != true) {
+        debugPrint('┌─── [QUICK SCAN] ───');
+        debugPrint('│ ❌ Không lấy được nội dung từ màn hình');
+        debugPrint('└────────────────────');
+        _resetToNormal();
+        return;
       }
       
-      // Return to normal state after scan
-      _updateState(BubbleState.normal);
+      final scannedUrls = (scanResultMap['urls'] as List?)?.cast<String>() ?? [];
+      final textWithoutLinks = scanResultMap['textWithoutLinks'] as String? ?? '';
       
-      // Update bubble appearance back to normal
-      await BubbleMethodChannel.updateBubbleState(
-        state: 'normal',
-        color: _configuration.normalColor.value,
-      );
+      debugPrint('');
+      debugPrint('╔══════════════════════════════════════════');
+      debugPrint('║ [QUICK SCAN] Bắt đầu quét');
+      debugPrint('║ URLs tìm thấy : ${scannedUrls.length}');
+      for (final url in scannedUrls) {
+        debugPrint('║   🔗 $url');
+      }
+      debugPrint('║ Text length    : ${textWithoutLinks.trim().length} ký tự');
+      if (textWithoutLinks.trim().length >= 10) {
+        final preview = textWithoutLinks.trim().length > 100
+            ? '${textWithoutLinks.trim().substring(0, 100)}...'
+            : textWithoutLinks.trim();
+        debugPrint('║   📝 "$preview"');
+      }
+      debugPrint('╚══════════════════════════════════════════');
+      
+      if (scannedUrls.isEmpty && textWithoutLinks.trim().length < 10) {
+        debugPrint('│ ⚠️ Không đủ nội dung để quét');
+        _resetToNormal();
+        return;
+      }
+
+      // Step 2: Check URLs and Text concurrently
+      final analyzer = SecurityAnalyzer.instance;
+      final textScanner = TextScanService.create();
+      
+      final urlResults = <ThreatInfo>[];
+      TextScanResult? textResult;
+      
+      final List<Future<void>> tasks = [];
+
+      // 2a. Task for URLs
+      if (scannedUrls.isNotEmpty) {
+        tasks.add(() async {
+          for (final url in scannedUrls) {
+            try {
+              debugPrint('');
+              debugPrint('┌─── [URL API] REQUEST ───');
+              debugPrint('│ URL: $url');
+              
+              final result = await analyzer.checkUrlSafety(url);
+              urlResults.add(result);
+              
+              debugPrint('│ ✅ RESPONSE:');
+              debugPrint('│   Level      : ${result.level.name}');
+              debugPrint('│   Source     : ${result.source.name}');
+              debugPrint('│   Confidence : ${result.confidence}');
+              debugPrint('│   Description: ${result.description}');
+              debugPrint('└──────────────────────────');
+            } catch (e) {
+              debugPrint('│ ❌ ERROR: $e');
+              debugPrint('└──────────────────────────');
+            }
+          }
+        }());
+      }
+
+      // 2b. Task for Text
+      if (textWithoutLinks.trim().length >= 10) {
+        tasks.add(() async {
+          try {
+            // TextScanService đã có logging riêng cho request/response
+            textResult = await textScanner.scanText(textWithoutLinks);
+          } catch (e) {
+            debugPrint('┌─── [TEXT API] ERROR ───');
+            debugPrint('│ $e');
+            debugPrint('└───────────────────────');
+          }
+        }());
+      }
+
+      // Wait for all checks to complete
+      await Future.wait(tasks);
+      
+      // Step 3: Summarize results
+      final dangerousUrls = urlResults.where((r) => r.isDangerous).toList();
+      final warningUrls = urlResults.where((r) => r.isWarning).toList();
+      final safeUrls = urlResults.where((r) => r.isSafe).toList();
+      
+      final hasDangerousUrl = dangerousUrls.isNotEmpty;
+      final hasWarningUrl = warningUrls.isNotEmpty;
+      final hasDangerousText = textResult != null && !textResult!.isSafe;
+
+      debugPrint('');
+      debugPrint('╔══════════════════════════════════════════');
+      debugPrint('║ [QUICK SCAN] KẾT QUẢ TỔNG HỢP');
+      debugPrint('║──────────────────────────────────────────');
+      if (urlResults.isNotEmpty) {
+        debugPrint('║ 🔗 URL: ${safeUrls.length} safe, ${warningUrls.length} warning, ${dangerousUrls.length} dangerous');
+      } else {
+        debugPrint('║ 🔗 URL: không có');
+      }
+      if (textResult != null) {
+        debugPrint('║ 📝 TEXT: ${textResult!.isSafe ? "✅ An toàn" : "🚨 ${textResult!.label}"}');
+      } else {
+        debugPrint('║ 📝 TEXT: không quét (quá ngắn hoặc không có)');
+      }
+      debugPrint('║──────────────────────────────────────────');
+      debugPrint('║ ➡️  VERDICT: ${(hasDangerousUrl || hasWarningUrl || hasDangerousText) ? "⚠️ CÓ MỐI ĐE DỌA" : "✅ AN TOÀN"}');
+      debugPrint('╚══════════════════════════════════════════');
+
+      // Show warning if any threats found
+      if (hasDangerousUrl || hasWarningUrl || hasDangerousText) {
+        await showWarning();
+        // Popup được hiển thị bởi ScanResultPopup native (WindowManager overlay)
+        // không show Flutter dialog ở đây vì app có thể đang ở background
+      }
+      
+      _resetToNormal();
       
     } catch (e) {
-      debugPrint('Quick scan failed: $e');
-      _updateState(BubbleState.normal);
-      
-      // Ensure bubble returns to normal state on error
-      try {
-        await BubbleMethodChannel.updateBubbleState(
-          state: 'normal',
-          color: _configuration.normalColor.value,
-        );
-      } catch (updateError) {
-        debugPrint('Failed to update bubble state after error: $updateError');
-      }
+      debugPrint('❌ [QUICK SCAN] Exception: $e');
+      _resetToNormal();
     }
+  }
+
+  void _resetToNormal() {
+    _updateState(BubbleState.normal);
+    BubbleMethodChannel.updateBubbleState(
+      state: 'normal',
+      color: _configuration.normalColor.value,
+    ).catchError((e) => debugPrint('Failed to reset bubble state: $e'));
   }
 
   /// Show warning state

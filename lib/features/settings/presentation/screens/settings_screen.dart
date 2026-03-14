@@ -416,7 +416,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to change language: $e'),
+            content: Text('settings.language.changeError'.tr()),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),

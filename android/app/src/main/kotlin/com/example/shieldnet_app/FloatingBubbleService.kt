@@ -87,16 +87,19 @@ class FloatingBubbleService : Service() {
             android.util.Log.d("FloatingBubble", "🔔 Broadcast received: ${intent?.action}")
             
             if (intent?.action == "com.example.shieldnet_app.SHOW_SCAN_RESULT") {
-                android.util.Log.d("FloatingBubble", "📥 Received scan result broadcast!")
+                android.util.Log.d("FloatingBubble", "✅ SHOW_SCAN_RESULT received from Flutter!")
 
                 val isSafe = intent.getBooleanExtra("isSafe", false)
                 val label = intent.getStringExtra("label") ?: ""
                 val evidence = intent.getStringArrayListExtra("evidence") ?: arrayListOf()
                 val recommendation = intent.getStringArrayListExtra("recommendation") ?: arrayListOf()
+                val textLabel = intent.getStringExtra("textLabel") ?: ""
+                val textType = intent.getIntExtra("textType", -1)
+                val textModel = intent.getStringExtra("textModel") ?: ""
+                val textScanned = intent.getBooleanExtra("textScanned", false)
+                val urlResultsJson = intent.getStringExtra("urlResultsJson") ?: ""
 
-                android.util.Log.d("FloatingBubble", "📊 Result: isSafe=$isSafe, label=$label")
-                android.util.Log.d("FloatingBubble", "📊 Evidence count: ${evidence.size}")
-                android.util.Log.d("FloatingBubble", "📊 Recommendation count: ${recommendation.size}")
+                android.util.Log.d("FloatingBubble", "📊 Result: isSafe=$isSafe, label=$label, textScanned=$textScanned, urls=${urlResultsJson.length}chars")
 
                 // Unlock bubble for next scan
                 isScanning = false
@@ -104,28 +107,23 @@ class FloatingBubbleService : Service() {
 
                 // Dismiss scanning notification
                 notificationManager.dismissScanningNotification()
-                android.util.Log.d("FloatingBubble", "🔕 Scanning notification dismissed")
 
-                // Show popup with result
-                android.util.Log.d("FloatingBubble", "🎨 Attempting to show popup...")
-                
-                // Show toast for debugging
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    android.widget.Toast.makeText(
-                        this@FloatingBubbleService, 
-                        "Scan result: $label", 
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                }
-                
+                // Show native popup immediately (works from any app, no Flutter engine needed)
                 try {
-                    scanResultPopup.show(isSafe, label, evidence, recommendation)
-                    android.util.Log.d("FloatingBubble", "✅ Popup show method called successfully")
+                    scanResultPopup.show(
+                        isSafe = isSafe,
+                        label = label,
+                        evidence = evidence,
+                        recommendation = recommendation,
+                        textLabel = textLabel,
+                        textType = textType,
+                        textModel = textModel,
+                        textScanned = textScanned,
+                        urlResultsJson = urlResultsJson
+                    )
                 } catch (e: Exception) {
                     android.util.Log.e("FloatingBubble", "❌ Error showing popup: ${e.message}", e)
                 }
-            } else {
-                android.util.Log.d("FloatingBubble", "⚠️ Unknown broadcast action: ${intent?.action}")
             }
         }
     }
@@ -727,7 +725,16 @@ class FloatingBubbleService : Service() {
 
         // App is protected, proceed with scan
         isScanning = true
-        android.util.Log.d("FloatingBubble", "🔒 Link scan started for protected app '$currentAppPackage', bubble locked")
+        android.util.Log.d("FloatingBubble", "🔒 Scan started, bubble locked")
+
+        // Safety timeout: nếu sau 20s vẫn chưa nhận được kết quả → tự unlock
+        handler.postDelayed({
+            if (isScanning) {
+                android.util.Log.e("FloatingBubble", "⏰ TIMEOUT: No result from Flutter after 20s - force unlocking")
+                android.util.Log.e("FloatingBubble", "⏰ Possible causes: MainActivity in background, API timeout, Flutter exception")
+                unlockScanning()
+            }
+        }, 20_000L)
 
         // Clear previous results
         currentScanResults = emptyList()
@@ -747,224 +754,60 @@ class FloatingBubbleService : Service() {
     
     /**
      * Perform real link scanning using LinkScanManager
-     * Updated to use new architecture: scan URLs only, let Flutter handle API when needed
+     * Uses scanContentAndLinks() to get both text and URLs, then sends to Flutter for analysis
      */
     private fun performRealLinkScan() {
-        android.util.Log.d("FloatingBubble", "🔍 Starting URL scan with LinkScanManager...")
-        
+        android.util.Log.d("FloatingBubble", "🔍 Starting combined content+links scan...")
+
         try {
-            // Get URLs from screen using new method
-            val urls = linkScanManager.scanScreenForUrlsOnly()
-            
-            if (urls.isNotEmpty()) {
-                android.util.Log.d("FloatingBubble", "✅ Found ${urls.size} URLs on screen: $urls")
-                
-                // Trigger Flutter API check for these URLs
-                checkUrlsWithFlutterApi(urls) { apiResults ->
-                    // Process API results and create LinkScanResult objects
-                    val linkResults = urls.mapIndexed { index, url ->
-                        val apiResult = apiResults.getOrNull(index)
-                        LinkScanResult(
-                            url = url,
-                            context = "Found on screen - API checked",
-                            isSafe = apiResult?.get("isSafe") as? Boolean ?: true,
-                            riskLevel = when (apiResult?.get("threatLevel") as? String) {
-                                "dangerous" -> LinkScanResult.RISK_DANGEROUS
-                                "warning" -> LinkScanResult.RISK_WARNING
-                                else -> LinkScanResult.RISK_SAFE
-                            }
-                        )
-                    }
-                    
-                    // Save results
-                    currentScanResults = linkResults
-                    lastScanTime = System.currentTimeMillis()
-                    
-                    android.util.Log.d("FloatingBubble", "📊 API check completed: ${linkResults.size} results")
-                    
-                    // Process results using handler
-                    scanResultHandler.handleScanSuccess(linkResults, getCurrentAppPackage(), object : ScanResultHandler.ResultCallback {
-                        override fun onResultsProcessed(results: List<LinkScanResult>) {
-                            android.util.Log.d("FloatingBubble", "📊 API results processed successfully")
-                        }
-                        
-                        override fun onScanningUnlocked() {
-                            unlockScanning()
-                        }
-                    })
-                }
-                
-            } else {
-                android.util.Log.d("FloatingBubble", "ℹ️ No URLs found on screen")
-                
-                // Handle no links found
-                currentScanResults = emptyList()
-                lastScanTime = System.currentTimeMillis()
-                
+            val scanResult = linkScanManager.scanContentAndLinks()
+            val success = scanResult["success"] as? Boolean ?: false
+
+            if (!success) {
+                android.util.Log.w("FloatingBubble", "⚠️ Scan failed: ${scanResult["error"]}")
+                unlockScanning()
+                notificationManager.dismissScanningNotification()
+                return
+            }
+
+            val scanType = scanResult["scanType"] as? String ?: "empty"
+            val urls = (scanResult["urls"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+            val fullText = scanResult["fullText"] as? String ?: ""
+            val textWithoutLinks = scanResult["textWithoutLinks"] as? String ?: ""
+
+            android.util.Log.d("FloatingBubble", "📊 Scan type: $scanType, urls: ${urls.size}, text length: ${fullText.length}")
+
+            if (scanType == "empty") {
+                android.util.Log.d("FloatingBubble", "ℹ️ Nothing found on screen")
+                unlockScanning()
+                notificationManager.dismissScanningNotification()
                 scanResultHandler.handleNoLinksFound(object : ScanResultHandler.ResultCallback {
-                    override fun onResultsProcessed(results: List<LinkScanResult>) {
-                        // No results to process
-                    }
-                    
-                    override fun onScanningUnlocked() {
-                        unlockScanning()
-                    }
+                    override fun onResultsProcessed(results: List<LinkScanResult>) {}
+                    override fun onScanningUnlocked() { unlockScanning() }
                 })
+                return
             }
-            
+
+            // Send to Flutter for analysis via broadcast
+            val intent = Intent("com.example.shieldnet_app.TEXT_SCANNED")
+            intent.setPackage(packageName)
+            val payload = org.json.JSONObject().apply {
+                put("scanType", scanType)
+                put("urls", org.json.JSONArray(urls))
+                put("fullText", fullText)
+                put("textWithoutLinks", textWithoutLinks)
+            }.toString()
+            intent.putExtra("text", payload)
+            android.util.Log.d("FloatingBubble", "📤 Sending TEXT_SCANNED broadcast to MainActivity...")
+            sendBroadcast(intent)
+            android.util.Log.d("FloatingBubble", "✅ Broadcast sent. Waiting for Flutter result (timeout: 20s)...")
+
         } catch (e: Exception) {
-            android.util.Log.w("FloatingBubble", "⚠️ Scan failed: ${e.message}, using demo data")
-            
-            // Fallback to demo data
-            val demoResults = linkScanManager.createDemoData()
-            currentScanResults = demoResults
-            lastScanTime = System.currentTimeMillis()
-            
-            scanResultHandler.handleFallbackToDemo(demoResults, e.message ?: "Unknown error", getCurrentAppPackage(), object : ScanResultHandler.ResultCallback {
-                override fun onResultsProcessed(results: List<LinkScanResult>) {
-                    android.util.Log.d("FloatingBubble", "📊 Demo results processed")
-                }
-                
-                override fun onScanningUnlocked() {
-                    unlockScanning()
-                }
-            })
+            android.util.Log.w("FloatingBubble", "⚠️ Scan failed: ${e.message}")
+            unlockScanning()
+            notificationManager.dismissScanningNotification()
         }
     }
-    
-    /**
-     * Check URLs using Flutter API integration
-     */
-    private fun checkUrlsWithFlutterApi(urls: List<String>, callback: (List<Map<String, Any>>) -> Unit) {
-        android.util.Log.d("FloatingBubble", "🌐 Checking ${urls.size} URLs with Flutter API...")
-        
-        // For now, simulate API calls directly in Kotlin
-        // TODO: This should ideally call Flutter, but for simplicity we'll call the API directly
-        Thread {
-            val results = mutableListOf<Map<String, Any>>()
-            
-            for (url in urls) {
-                try {
-                    android.util.Log.d("FloatingBubble", "🔍 Checking URL: $url")
-                    
-                    // Call your custom API directly
-                    val apiResult = callCustomApi(url)
-                    results.add(apiResult)
-                    
-                } catch (e: Exception) {
-                    android.util.Log.e("FloatingBubble", "❌ Error checking URL $url: ${e.message}")
-                    // Add safe result on error
-                    results.add(mapOf(
-                        "url" to url,
-                        "isSafe" to true,
-                        "threatLevel" to "safe",
-                        "description" to "API error - assumed safe"
-                    ))
-                }
-            }
-            
-            // Return results on main thread
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                callback(results)
-            }
-        }.start()
-    }
-    
-    /**
-     * Call your custom API directly from Kotlin
-     */
-    private fun callCustomApi(url: String): Map<String, Any> {
-        try {
-            val encodedUrl = java.net.URLEncoder.encode(url, "UTF-8")
-            val apiUrl = "http://113.160.225.173:8001/infer/?domain=$encodedUrl&model_release=release_v1"
-            
-            android.util.Log.d("FloatingBubble", "🌐 API Request: $apiUrl")
-            
-            val connection = java.net.URL(apiUrl).openConnection() as java.net.HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Accept", "application/json")
-            connection.setRequestProperty("User-Agent", "ShieldNet-App/1.0.0")
-            connection.connectTimeout = 10000
-            connection.readTimeout = 10000
-            
-            val responseCode = connection.responseCode
-            android.util.Log.d("FloatingBubble", "📡 API Response Code: $responseCode")
-            
-            if (responseCode == 200) {
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
-                android.util.Log.d("FloatingBubble", "📡 API Response: $response")
-                
-                // Log full response content for debugging
-                android.util.Log.d("FloatingBubble", "📋 ========== FULL API RESPONSE ==========")
-                android.util.Log.d("FloatingBubble", response)
-                android.util.Log.d("FloatingBubble", "📋 ========================================")
-                
-                // Parse JSON response
-                val jsonObject = org.json.JSONObject(response)
-                val domain = jsonObject.optString("domain", url)
-                val result = jsonObject.optInt("result", 0)
-                val typeDomain = jsonObject.optString("typeDomain", "")
-                val note = jsonObject.optJSONArray("note")?.let { noteArray ->
-                    (0 until noteArray.length()).map { noteArray.getString(it) }
-                } ?: emptyList()
-                val isActive = jsonObject.optInt("isActive", 1)
-                val lastUpdate = jsonObject.optString("lastUpdate", "")
-                val modelUsed = jsonObject.optString("modelUsed", "")
-                
-                android.util.Log.d("FloatingBubble", "📊 Parsed Details:")
-                android.util.Log.d("FloatingBubble", "   - domain: $domain")
-                android.util.Log.d("FloatingBubble", "   - result: $result")
-                android.util.Log.d("FloatingBubble", "   - typeDomain: $typeDomain")
-                android.util.Log.d("FloatingBubble", "   - note: $note")
-                android.util.Log.d("FloatingBubble", "   - isActive: $isActive")
-                android.util.Log.d("FloatingBubble", "   - lastUpdate: $lastUpdate")
-                android.util.Log.d("FloatingBubble", "   - modelUsed: $modelUsed")
-                
-                // Map result to threat level: 0,21 = safe, 1 = dangerous
-                val isSafe = result == 0 || result == 21
-                val threatLevel = if (result == 1) "dangerous" else "safe"
-                val description = when (result) {
-                    0 -> "Domain is safe (result=$result) - Type: $typeDomain"
-                    21 -> "Domain is safe - unlicensed news (result=$result) - Type: $typeDomain"
-                    1 -> "Domain is dangerous (result=$result) - Type: $typeDomain"
-                    else -> "Unknown result code: $result - Type: $typeDomain"
-                }
-                
-                android.util.Log.d("FloatingBubble", "✅ Final result: $threatLevel")
-                android.util.Log.d("FloatingBubble", "📝 Description: $description")
-                
-                return mapOf(
-                    "url" to domain,
-                    "isSafe" to isSafe,
-                    "threatLevel" to threatLevel,
-                    "description" to description,
-                    "result" to result,
-                    "typeDomain" to typeDomain,
-                    "note" to note,
-                    "isActive" to isActive,
-                    "lastUpdate" to lastUpdate,
-                    "modelUsed" to modelUsed
-                )
-            } else {
-                android.util.Log.w("FloatingBubble", "⚠️ API returned $responseCode")
-                return mapOf(
-                    "url" to url,
-                    "isSafe" to true,
-                    "threatLevel" to "safe",
-                    "description" to "API error $responseCode - assumed safe"
-                )
-            }
-        } catch (e: Exception) {
-            android.util.Log.e("FloatingBubble", "❌ API call failed: ${e.message}")
-            return mapOf(
-                "url" to url,
-                "isSafe" to true,
-                "threatLevel" to "safe",
-                "description" to "API exception - assumed safe: ${e.message}"
-            )
-        }
-    }
-    
     /**
      * Unlock scanning state and dismiss notification
      */

@@ -4,9 +4,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Removed: Media projection permissions no longer used -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- QUERY_ALL_PACKAGES removed - use specific queries instead -->
     
     <!-- Image picker permissions -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -49,7 +50,12 @@
         <!-- Floating bubble service -->
         <service
             android:name=".FloatingBubbleService"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Security monitoring and protection" />
+        </service>
         
         <!-- Unified accessibility service combining app switching and link interception -->
         <service

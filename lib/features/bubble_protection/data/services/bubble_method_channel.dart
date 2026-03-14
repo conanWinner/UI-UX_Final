@@ -179,6 +179,29 @@ class BubbleMethodChannel {
     }
   }
 
+  /// Scan screen for both text content and links (new comprehensive method)
+  static Future<Map<String, dynamic>?> scanContentAndLinks() async {
+    try {
+      final result = await _methodChannel
+          .invokeMethod<Map<Object?, Object?>>('scanContentAndLinks')
+          .timeout(_methodTimeout);
+      
+      if (result == null) return null;
+      
+      // Convert to proper Map<String, dynamic>
+      return Map<String, dynamic>.from(result);
+    } on TimeoutException {
+      debugPrint('Combined screen scan timed out');
+      return null;
+    } on PlatformException catch (e) {
+      debugPrint('Platform exception during combined screen scan: ${e.message}');
+      return null;
+    } catch (e) {
+      debugPrint('Unexpected error during combined screen scan: $e');
+      return null;
+    }
+  }
+
   /// Check if app monitoring is available
   static Future<bool> isAppMonitoringAvailable() async {
     try {

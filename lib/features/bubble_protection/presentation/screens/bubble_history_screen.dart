@@ -169,21 +169,18 @@ class _BubbleHistoryScreenState extends State<BubbleHistoryScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Xác nhận xóa'),
-        content: const Text(
-          'Bạn có chắc chắn muốn xóa toàn bộ lịch sử? '
-          'Hành động này không thể hoàn tác.',
-        ),
+        title: Text('bubble.history.confirmDelete'.tr()),
+        content: Text('bubble.history.deleteMessage'.tr()),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Hủy'),
+            child: Text('common.buttons.cancel'.tr()),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(
-              'Xóa tất cả',
-              style: TextStyle(color: AppColors.danger),
+            child: Text(
+              'common.buttons.deleteAll'.tr(),
+              style: const TextStyle(color: AppColors.danger),
             ),
           ),
         ],

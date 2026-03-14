@@ -4,9 +4,9 @@ import '../../../bubble_protection/data/services/safe_browsing_client.dart' as s
 
 /// URL Scan Service - Uses Custom API only
 class UrlScanService {
-  final sb_client.SafeBrowsingClient _safeBrowsingClient;
+  final sb_client.DomainScanService _safeBrowsingClient;
 
-  UrlScanService() : _safeBrowsingClient = sb_client.SafeBrowsingClient.instance {
+  UrlScanService() : _safeBrowsingClient = sb_client.DomainScanService.instance {
     _safeBrowsingClient.initialize();
   }
 

@@ -24,7 +24,7 @@ class SecurityAnalyzer {
   SecurityAnalyzer._();
 
   LocalBlacklist? _localBlacklist;
-  SafeBrowsingClient? _safeBrowsingClient;
+  DomainScanService? _safeBrowsingClient;
   ThreatCache? _threatCache;
   bool _isInitialized = false;
 
@@ -38,7 +38,7 @@ class SecurityAnalyzer {
       await _localBlacklist!.initialize();
       
       // Initialize Custom API client
-      _safeBrowsingClient = SafeBrowsingClient.instance;
+      _safeBrowsingClient = DomainScanService.instance;
       await _safeBrowsingClient!.initialize();
       
       // Initialize threat cache
@@ -50,7 +50,7 @@ class SecurityAnalyzer {
       debugPrint('Failed to initialize SecurityAnalyzer: $e');
       // Continue with minimal functionality
       _localBlacklist = LocalBlacklist();
-      _safeBrowsingClient = SafeBrowsingClient.instance;
+      _safeBrowsingClient = DomainScanService.instance;
       _threatCache = ThreatCache();
       _isInitialized = true;
     }
@@ -181,6 +181,10 @@ class ThreatInfo {
   final String description;
   final double confidence;
   final DateTime timestamp;
+  // Extra fields from API
+  final int? apiResult;
+  final String? typeDomain;
+  final List<String> notes;
 
   const ThreatInfo({
     required this.url,
@@ -189,6 +193,9 @@ class ThreatInfo {
     required this.description,
     required this.confidence,
     required this.timestamp,
+    this.apiResult,
+    this.typeDomain,
+    this.notes = const [],
   });
 
   bool get isSafe => level == ThreatLevel.safe;
@@ -204,6 +211,9 @@ class ThreatInfo {
       'description': description,
       'confidence': confidence,
       'timestamp': timestamp.toIso8601String(),
+      'apiResult': apiResult,
+      'typeDomain': typeDomain,
+      'notes': notes,
     };
   }
 
@@ -222,6 +232,9 @@ class ThreatInfo {
       description: json['description'] as String,
       confidence: (json['confidence'] as num).toDouble(),
       timestamp: DateTime.parse(json['timestamp'] as String),
+      apiResult: json['apiResult'] as int?,
+      typeDomain: json['typeDomain'] as String?,
+      notes: (json['notes'] as List<dynamic>?)?.cast<String>() ?? [],
     );
   }
 }

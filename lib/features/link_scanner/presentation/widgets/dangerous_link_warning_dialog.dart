@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../../../app/theme/typography.dart';
 import '../screens/dangerous_links_history_screen.dart';
 
@@ -124,44 +125,7 @@ class DangerousLinkWarningDialog extends StatelessWidget {
 
                   const SizedBox(height: 20),
 
-                  // Khuyến nghị
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.lightbulb_outline, 
-                                 color: Colors.blue.withValues(alpha: 0.8), size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Khuyến nghị:',
-                              style: AppTypography.bodyMedium.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.blue.withValues(alpha: 0.9),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          isDangerous
-                              ? '• Không truy cập link này\n• Có thể chứa mã độc hoặc lừa đảo\n• Báo cáo nếu nhận được từ nguồn đáng tin'
-                              : '• Thận trọng khi truy cập\n• Kiểm tra kỹ trước khi nhập thông tin\n• Sử dụng VPN nếu cần thiết',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: Colors.blue.withValues(alpha: 0.8),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  
                 ],
               ),
             ),
@@ -175,7 +139,7 @@ class DangerousLinkWarningDialog extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => _copyUrl(context),
                       icon: const Icon(Icons.copy, size: 18),
-                      label: const Text('Sao chép'),
+                      label: Text('common.buttons.copy'.tr()),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.grey.withValues(alpha: 0.8),
                         side: BorderSide(color: Colors.grey.withValues(alpha: 0.4)),
@@ -188,7 +152,7 @@ class DangerousLinkWarningDialog extends StatelessWidget {
                     child: ElevatedButton.icon(
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close, size: 18),
-                      label: const Text('Đóng'),
+                      label: Text('common.buttons.close'.tr()),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: color,
                         foregroundColor: Colors.white,
@@ -202,7 +166,7 @@ class DangerousLinkWarningDialog extends StatelessWidget {
                       child: ElevatedButton.icon(
                         onPressed: () => _openUrlWithWarning(context),
                         icon: const Icon(Icons.open_in_browser, size: 18),
-                        label: const Text('Mở'),
+                        label: Text('url_scan.openLink'.tr()),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.orange,
                           foregroundColor: Colors.white,
@@ -283,20 +247,17 @@ class DangerousLinkWarningDialog extends StatelessWidget {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('⚠️ Xác nhận mở link'),
-        content: const Text(
-          'Bạn có chắc muốn mở link này? '
-          'Link này đã được đánh dấu là cần thận trọng.',
-        ),
+        title: Text('url_scan.openLinkConfirmTitle'.tr()),
+        content: Text('url_scan.openLinkConfirmMessage'.tr()),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Hủy'),
+            child: Text('common.buttons.cancel'.tr()),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Colors.orange),
-            child: const Text('Mở link'),
+            child: Text('url_scan.openLink'.tr()),
           ),
         ],
       ),
