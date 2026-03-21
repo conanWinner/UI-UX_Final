@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../features/home/data/services/text_scan_service.dart';
 import '../../features/home/data/models/text_scan_result.dart';
+import '../../features/home/data/models/url_scan_result.dart';
+import '../../features/home/data/services/url_scan_history_service.dart';
 import '../../features/bubble_protection/data/services/safe_browsing_client.dart';
 import '../../features/bubble_protection/data/services/security_analyzer.dart';
 import '../../features/bubble_protection/presentation/widgets/bubble_scan_warning_dialog.dart';
+import '../../features/history/data/services/text_scan_history_service.dart';
 
 /// Service to handle bubble scan events from native Android
 class BubbleScanService {
@@ -197,6 +200,44 @@ class BubbleScanService {
     // ─── Show Flutter dialog (new premium UI) ───
     final hasAnyThreat = hasDangerousUrl || hasWarningUrl || hasDangerousText;
     final threatUrlsOnly = urlThreats.where((r) => !r.isSafe).toList();
+
+    // ─── Lưu lịch sử nếu nguy hiểm ───
+    if (hasDangerousText && textResult != null) {
+      final textToScan = textWithoutLinks.isNotEmpty ? textWithoutLinks : fullText;
+      await TextScanHistoryService.instance.add(TextScanHistoryItem(
+        text: textToScan,
+        type: textResult!.apiType ?? 0,
+        model: textResult!.model ?? '',
+        scannedAt: DateTime.now(),
+      ));
+    }
+    if ((hasDangerousUrl || hasWarningUrl) && urlThreats.isNotEmpty) {
+      final historyService = UrlScanHistoryService.instance;
+      await historyService.initialize();
+      for (final t in urlThreats.where((u) => !u.isSafe)) {
+        await historyService.addToHistory(
+          UrlScanResult(
+            url: t.url,
+            isSafe: false,
+            riskScore: t.isDangerous ? 95 : 60,
+            description: t.description,
+            safeBrowsingResult: SafeBrowsingResult(
+              url: t.url,
+              threatLevel: t.level,
+              threatTypes: const [],
+              confidence: t.confidence,
+              source: 'bubble',
+              description: t.description,
+              timestamp: t.timestamp,
+              apiResult: t.apiResult,
+              typeDomain: t.typeDomain,
+              notes: t.notes,
+            ),
+            scannedAt: DateTime.now(),
+          ),
+        );
+      }
+    }
 
     // Always send result back to Kotlin to unlock scanning + dismiss notification
     // Truyền đầy đủ data để Kotlin hiển thị popup chi tiết

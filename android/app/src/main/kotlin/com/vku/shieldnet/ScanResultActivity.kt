@@ -1,4 +1,4 @@
-package com.example.shieldnet_app
+package com.vku.shieldnet
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.TransparencyMode

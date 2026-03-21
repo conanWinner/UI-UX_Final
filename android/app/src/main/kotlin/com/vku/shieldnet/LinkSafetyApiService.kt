@@ -1,4 +1,4 @@
-package com.example.shieldnet_app
+package com.vku.shieldnet
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

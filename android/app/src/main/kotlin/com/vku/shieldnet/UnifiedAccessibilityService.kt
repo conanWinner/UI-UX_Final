@@ -1,4 +1,4 @@
-package com.example.shieldnet_app
+package com.vku.shieldnet
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
@@ -278,7 +278,7 @@ class UnifiedAccessibilityService : AccessibilityService() {
      */
     private fun notifyAppSwitch(packageName: String) {
         try {
-            val intent = Intent("com.example.shieldnet_app.APP_SWITCHED")
+            val intent = Intent("com.vku.shieldnet.APP_SWITCHED")
             intent.setPackage(packageName(this))
             intent.putExtra("package", packageName)
             sendBroadcast(intent)

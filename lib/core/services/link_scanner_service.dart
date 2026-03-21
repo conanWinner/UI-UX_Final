@@ -3,7 +3,7 @@ import '../../features/link_scanner/data/models/scanned_link.dart';
 
 /// Service for scanning links and detecting threats
 class LinkScannerService {
-  static const _channel = MethodChannel('com.example.shieldnet_app/link_scanner');
+  static const _channel = MethodChannel('com.vku.shieldnet/link_scanner');
 
   /// Check if accessibility service is enabled for link scanning
   static Future<bool> hasAccessibilityPermission() async {

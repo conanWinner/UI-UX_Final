@@ -14,7 +14,7 @@ class DomainScanService {
   DomainScanService._();
 
   // Custom API configuration
-  static const String _baseUrl = 'http://113.160.225.173:8001/infer/';
+  static const String _baseUrl = 'https://dgs.id.vn/api/domain/infer/';
   static const String _modelRelease = 'release_v1';
   static const String _cacheKey = 'custom_api_cache';
   static const Duration _defaultCacheTtl = Duration(hours: 6);

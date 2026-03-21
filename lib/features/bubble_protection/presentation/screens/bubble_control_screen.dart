@@ -8,6 +8,7 @@ import '../../../../app/theme/typography.dart';
 import '../../../../core/services/bubble_service.dart';
 import '../../../../core/widgets/buttons/primary_button.dart';
 import '../../../app_protection/presentation/screens/app_selection_screen.dart';
+import '../widgets/accessibility_disclosure_dialog.dart';
 
 class BubbleControlScreen extends StatefulWidget {
   const BubbleControlScreen({super.key});
@@ -16,7 +17,8 @@ class BubbleControlScreen extends StatefulWidget {
   State<BubbleControlScreen> createState() => _BubbleControlScreenState();
 }
 
-class _BubbleControlScreenState extends State<BubbleControlScreen> {
+class _BubbleControlScreenState extends State<BubbleControlScreen>
+    with WidgetsBindingObserver {
   bool _isBubbleActive = false;
   bool _isLoading = false;
   bool _isCheckingPermissions = true;
@@ -27,15 +29,24 @@ class _BubbleControlScreenState extends State<BubbleControlScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _checkPermissions();
     _checkBubbleStatus();
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Refresh status when returning to this screen
-    _checkBubbleStatus();
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (mounted) setState(() => _isRequestingPermission = false);
+      _checkPermissions();
+      _checkBubbleStatus();
+    }
   }
 
   Future<void> _checkBubbleStatus() async {
@@ -81,33 +92,14 @@ class _BubbleControlScreenState extends State<BubbleControlScreen> {
   }
 
   Future<void> _requestAccessibilityPermission() async {
+    // Show Google Play required Prominent Disclosure BEFORE opening settings
+    final allowed = await AccessibilityDisclosureDialog.show(context);
+    if (!allowed || !mounted) return;
+
     setState(() => _isRequestingPermission = true);
     try {
       await BubbleService.requestAccessibilityPermission();
-      if (!mounted) return;
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text('home.advanced.setup.permission.title'.tr()),
-          content: Text('home.advanced.setup.permission.subtitle'.tr()),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                Navigator.pop(context);
-                final access = await BubbleService.hasAccessibilityPermission();
-                if (mounted) {
-                  setState(() {
-                    _hasAccessibilityPermission = access;
-                    _isRequestingPermission = false;
-                  });
-                }
-              },
-              child: Text('button.continue'.tr()),
-            ),
-          ],
-        ),
-      );
+      // didChangeAppLifecycleState(resumed) sẽ tự check permission khi user quay lại
     } catch (e) {
       if (mounted) setState(() => _isRequestingPermission = false);
     }
@@ -134,9 +126,6 @@ class _BubbleControlScreenState extends State<BubbleControlScreen> {
           _showToast('bubble.control.toast.stopped'.tr(), AppColors.neutral60);
         }
       } else {
-        if (!_hasOverlayPermission) await _requestOverlayPermission();
-        if (!_hasAccessibilityPermission) await _requestAccessibilityPermission();
-
         if (!_hasOverlayPermission || !_hasAccessibilityPermission) {
           if (mounted) _showToast('snackbar.permissionsIncomplete'.tr(), AppColors.danger);
           return;

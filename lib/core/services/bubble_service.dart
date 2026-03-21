@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 
 class BubbleService {
   static const _channel = MethodChannel('shieldnet_bubble');
-  static const _appMonitorChannel = MethodChannel('com.example.shieldnet_app/app_monitor');
+  static const _appMonitorChannel = MethodChannel('com.vku.shieldnet/app_monitor');
 
   /// Sync protected apps to Android native SharedPreferences
   /// This is necessary because Flutter SharedPreferences and Android native SharedPreferences are different
@@ -11,7 +11,6 @@ class BubbleService {
       await _appMonitorChannel.invokeMethod('setProtectedApps', {'apps': apps});
     } catch (e) {
       // Silently fail if channel not available
-      rethrow;
     }
   }
 

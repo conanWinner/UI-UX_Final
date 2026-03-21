@@ -691,6 +691,15 @@
       "debugDesc": "Enable debug logging"
     }
   },
+  "accessibility_disclosure": {
+    "title": "Accessibility Permission Required",
+    "description": "ShieldNet uses the Accessibility Service to protect you from online scams.\n\nThis permission allows ShieldNet to:",
+    "usage_links": "Detect and scan suspicious links in other apps",
+    "usage_text": "Read on-screen text to identify scam and phishing patterns",
+    "usage_apps": "Monitor app activity to provide real-time protection",
+    "privacy_note": "ShieldNet only uses this data for security and fraud prevention. Some suspicious links or scam content may be securely processed to improve detection. Sensitive personal information is anonymized and encrypted. ShieldNet does not sell or use your data for advertising.",
+    "allow_button": "Allow"
+  },
   "bubble_scan": {
     "title_mixed": "Complex Scam Detected",
     "title_link": "Malicious Link Detected",
@@ -748,6 +757,24 @@
     "type_4": "Romance scam",
     "type_5": "Investment fraud",
     "type_other": "Type {type}"
+  },
+  "threat_history": {
+    "title": "Threat History",
+    "tab_url": "URLs",
+    "tab_text": "Text",
+    "delete_all": "Delete All",
+    "confirm_clear_title": "Delete all history?",
+    "confirm_clear_message": "This action cannot be undone.",
+    "cancel": "Cancel",
+    "delete_all_btn": "Delete All",
+    "empty_url": "No dangerous URLs found",
+    "empty_text": "No dangerous text found",
+    "empty_subtitle": "No threats detected by the system.",
+    "copy_url": "Copy URL",
+    "copy_text": "Copy text",
+    "delete": "Delete",
+    "copied_url": "URL copied",
+    "copied_text": "Text copied"
   },
   "scan": {
     "loading": {

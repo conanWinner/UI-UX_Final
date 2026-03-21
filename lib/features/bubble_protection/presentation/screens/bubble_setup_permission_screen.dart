@@ -5,6 +5,7 @@ import '../../../../core/services/bubble_service.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../core/widgets/buttons/app_text_button.dart';
 import '../../../app_protection/presentation/screens/app_selection_screen.dart';
+import '../widgets/accessibility_disclosure_dialog.dart';
 import 'bubble_control_screen.dart';
 
 class BubbleSetupPermissionScreen extends StatefulWidget {
@@ -37,8 +38,8 @@ class _BubbleSetupPermissionScreenState
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    // When app resumes (user comes back from settings), re-check permissions
     if (state == AppLifecycleState.resumed) {
+      if (mounted) setState(() => _isRequestingPermission = false);
       _checkPermissions();
     }
   }
@@ -87,35 +88,16 @@ class _BubbleSetupPermissionScreenState
   }
 
   Future<void> _requestAccessibilityPermission() async {
+    // Show Google Play required Prominent Disclosure BEFORE opening settings
+    final allowed = await AccessibilityDisclosureDialog.show(context);
+    if (!allowed || !mounted) return;
+
     setState(() => _isRequestingPermission = true);
     try {
       await BubbleService.requestAccessibilityPermission();
-      if (!mounted) return;
-      
-      // Show a dialog to guide user
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: Text('bubble.setup.permission.accessibility.dialog.title'.tr()),
-          content: Text('bubble.setup.permission.accessibility.dialog.message'.tr()),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                Navigator.pop(context);
-                final access = await BubbleService.hasAccessibilityPermission();
-                setState(() {
-                  _hasAccessibilityPermission = access;
-                  _isRequestingPermission = false;
-                });
-              },
-              child: Text('button.continue'.tr()),
-            ),
-          ],
-        ),
-      );
+      // didChangeAppLifecycleState(resumed) sẽ tự check permission khi user quay lại
     } catch (e) {
-      setState(() => _isRequestingPermission = false);
+      if (mounted) setState(() => _isRequestingPermission = false);
     }
   }
 

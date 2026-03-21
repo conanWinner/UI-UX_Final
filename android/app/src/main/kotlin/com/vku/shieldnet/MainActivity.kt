@@ -1,4 +1,4 @@
-package com.example.shieldnet_app
+package com.vku.shieldnet
 
 import android.content.Intent
 import android.net.Uri
@@ -18,7 +18,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
 
     private val bubbleChannel = "shieldnet_bubble"
-    private val linkScannerChannel = "com.example.shieldnet_app/link_scanner"
+    private val linkScannerChannel = "com.vku.shieldnet/link_scanner"
     private val dangerousLinksChannel = "shieldnet_dangerous_links"
     private val linkInterceptorChannel = "shieldnet_link_interceptor"
     private var bubbleMethodChannel: MethodChannel? = null
@@ -31,7 +31,7 @@ class MainActivity : FlutterActivity() {
     private val textScanReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                "com.example.shieldnet_app.TEXT_SCANNED" -> {
+                "com.vku.shieldnet.TEXT_SCANNED" -> {
                     val text = intent.getStringExtra("text")
                     android.util.Log.d("MainActivity", "📥 TEXT_SCANNED received, channel null? ${bubbleMethodChannel == null}")
 
@@ -55,7 +55,7 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
-                "com.example.shieldnet_app.LINKS_SCANNED" -> {
+                "com.vku.shieldnet.LINKS_SCANNED" -> {
                     val linksJson = intent.getStringExtra("links")
                     android.util.Log.d("MainActivity", "📥 Received links scan broadcast: $linksJson")
 
@@ -68,7 +68,7 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
-                "com.example.shieldnet_app.NO_LINKS_FOUND" -> {
+                "com.vku.shieldnet.NO_LINKS_FOUND" -> {
                     android.util.Log.d("MainActivity", "📥 No links found broadcast")
                     try {
                         linkScannerMethodChannel?.invokeMethod("onNoLinksFound", null)
@@ -77,7 +77,7 @@ class MainActivity : FlutterActivity() {
                         android.util.Log.e("MainActivity", "❌ Error invoking no links method: ${e.message}", e)
                     }
                 }
-                "com.example.shieldnet_app.SHOW_LINKS_DETAILS" -> {
+                "com.vku.shieldnet.SHOW_LINKS_DETAILS" -> {
                     android.util.Log.d("MainActivity", "📥 Show links details broadcast")
                     try {
                         linkScannerMethodChannel?.invokeMethod("showLinksDetails", null)
@@ -114,10 +114,10 @@ class MainActivity : FlutterActivity() {
             registerReceiver(
                 textScanReceiver,
                 IntentFilter().apply {
-                    addAction("com.example.shieldnet_app.TEXT_SCANNED")
-                    addAction("com.example.shieldnet_app.LINKS_SCANNED")
-                    addAction("com.example.shieldnet_app.NO_LINKS_FOUND")
-                    addAction("com.example.shieldnet_app.SHOW_LINKS_DETAILS")
+                    addAction("com.vku.shieldnet.TEXT_SCANNED")
+                    addAction("com.vku.shieldnet.LINKS_SCANNED")
+                    addAction("com.vku.shieldnet.NO_LINKS_FOUND")
+                    addAction("com.vku.shieldnet.SHOW_LINKS_DETAILS")
                 },
                 Context.RECEIVER_EXPORTED
             )
@@ -125,26 +125,26 @@ class MainActivity : FlutterActivity() {
             registerReceiver(
                 textScanReceiver,
                 IntentFilter().apply {
-                    addAction("com.example.shieldnet_app.TEXT_SCANNED")
-                    addAction("com.example.shieldnet_app.LINKS_SCANNED")
-                    addAction("com.example.shieldnet_app.NO_LINKS_FOUND")
-                    addAction("com.example.shieldnet_app.SHOW_LINKS_DETAILS")
+                    addAction("com.vku.shieldnet.TEXT_SCANNED")
+                    addAction("com.vku.shieldnet.LINKS_SCANNED")
+                    addAction("com.vku.shieldnet.NO_LINKS_FOUND")
+                    addAction("com.vku.shieldnet.SHOW_LINKS_DETAILS")
                 }
             )
         }
         android.util.Log.d("MainActivity", "✅ Text scan receiver registered")
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.example.shieldnet_app/app_monitor")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.vku.shieldnet/app_monitor")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "setProtectedApps" -> {
                         val apps = call.argument<List<String>>("apps") ?: emptyList()
                         android.util.Log.d("MainActivity", "📥 Received protected apps from Flutter: $apps")
 
-                        val pref = getSharedPreferences("com.example.shieldnet_app", MODE_PRIVATE)
+                        val pref = getSharedPreferences("com.vku.shieldnet", MODE_PRIVATE)
                         pref.edit().putStringSet("protectedApps", apps.toSet()).apply()
 
-                        val intent = Intent("com.example.shieldnet_app.PROTECTED_APPS_UPDATED")
+                        val intent = Intent("com.vku.shieldnet.PROTECTED_APPS_UPDATED")
                         intent.putStringArrayListExtra("apps", ArrayList(apps))
                         sendBroadcast(intent)
 
@@ -259,7 +259,7 @@ class MainActivity : FlutterActivity() {
                         } catch (e: Exception) { "" }
 
                         // Broadcast to FloatingBubbleService to unlock bubble + dismiss notification + show popup
-                        val broadcastIntent = Intent("com.example.shieldnet_app.SHOW_SCAN_RESULT")
+                        val broadcastIntent = Intent("com.vku.shieldnet.SHOW_SCAN_RESULT")
                         broadcastIntent.setPackage(packageName)
                         broadcastIntent.putExtra("isSafe", isSafe)
                         broadcastIntent.putExtra("label", label)
@@ -314,7 +314,7 @@ class MainActivity : FlutterActivity() {
                 }
                 "isProtectedApp" -> {
                     val packageName = call.argument<String>("packageName") ?: ""
-                    val protectedApps = getSharedPreferences("com.example.shieldnet_app", MODE_PRIVATE)
+                    val protectedApps = getSharedPreferences("com.vku.shieldnet", MODE_PRIVATE)
                         .getStringSet("protectedApps", emptySet()) ?: emptySet()
                     result.success(protectedApps.contains(packageName))
                 }

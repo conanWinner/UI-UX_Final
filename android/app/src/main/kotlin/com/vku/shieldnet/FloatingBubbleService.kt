@@ -1,4 +1,4 @@
-package com.example.shieldnet_app
+package com.vku.shieldnet
 
 import android.app.Service
 import android.app.usage.UsageStatsManager
@@ -72,7 +72,7 @@ class FloatingBubbleService : Service() {
     // Receiver for protected apps updates
     private val protectedAppsReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == "com.example.shieldnet_app.PROTECTED_APPS_UPDATED") {
+            if (intent?.action == "com.vku.shieldnet.PROTECTED_APPS_UPDATED") {
                 android.util.Log.d("FloatingBubble", "🔔 Protected apps updated via broadcast!")
                 // Force immediate re-check
                 lastKnownProtectedApps = setOf() // Reset cache to force update
@@ -86,7 +86,7 @@ class FloatingBubbleService : Service() {
         override fun onReceive(context: Context?, intent: Intent?) {
             android.util.Log.d("FloatingBubble", "🔔 Broadcast received: ${intent?.action}")
             
-            if (intent?.action == "com.example.shieldnet_app.SHOW_SCAN_RESULT") {
+            if (intent?.action == "com.vku.shieldnet.SHOW_SCAN_RESULT") {
                 android.util.Log.d("FloatingBubble", "✅ SHOW_SCAN_RESULT received from Flutter!")
 
                 val isSafe = intent.getBooleanExtra("isSafe", false)
@@ -131,7 +131,7 @@ class FloatingBubbleService : Service() {
     // Receiver for scan cancellation
     private val scanCancelledReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == "com.example.shieldnet_app.SCAN_CANCELLED") {
+            if (intent?.action == "com.vku.shieldnet.SCAN_CANCELLED") {
                 android.util.Log.d("FloatingBubble", "🚫 Scan was cancelled - no content found")
 
                 // Unlock bubble for next scan
@@ -375,31 +375,31 @@ class FloatingBubbleService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             registerReceiver(
                 protectedAppsReceiver,
-                IntentFilter("com.example.shieldnet_app.PROTECTED_APPS_UPDATED"),
+                IntentFilter("com.vku.shieldnet.PROTECTED_APPS_UPDATED"),
                 Context.RECEIVER_EXPORTED
             )
             registerReceiver(
                 scanResultReceiver,
-                IntentFilter("com.example.shieldnet_app.SHOW_SCAN_RESULT"),
+                IntentFilter("com.vku.shieldnet.SHOW_SCAN_RESULT"),
                 Context.RECEIVER_EXPORTED
             )
             registerReceiver(
                 scanCancelledReceiver,
-                IntentFilter("com.example.shieldnet_app.SCAN_CANCELLED"),
+                IntentFilter("com.vku.shieldnet.SCAN_CANCELLED"),
                 Context.RECEIVER_EXPORTED
             )
         } else {
             registerReceiver(
                 protectedAppsReceiver,
-                IntentFilter("com.example.shieldnet_app.PROTECTED_APPS_UPDATED")
+                IntentFilter("com.vku.shieldnet.PROTECTED_APPS_UPDATED")
             )
             registerReceiver(
                 scanResultReceiver,
-                IntentFilter("com.example.shieldnet_app.SHOW_SCAN_RESULT")
+                IntentFilter("com.vku.shieldnet.SHOW_SCAN_RESULT")
             )
             registerReceiver(
                 scanCancelledReceiver,
-                IntentFilter("com.example.shieldnet_app.SCAN_CANCELLED")
+                IntentFilter("com.vku.shieldnet.SCAN_CANCELLED")
             )
         }
         android.util.Log.d("FloatingBubble", "✅ Broadcast receivers registered")
@@ -789,7 +789,7 @@ class FloatingBubbleService : Service() {
             }
 
             // Send to Flutter for analysis via broadcast
-            val intent = Intent("com.example.shieldnet_app.TEXT_SCANNED")
+            val intent = Intent("com.vku.shieldnet.TEXT_SCANNED")
             intent.setPackage(packageName)
             val payload = org.json.JSONObject().apply {
                 put("scanType", scanType)
@@ -1451,7 +1451,7 @@ class FloatingBubbleService : Service() {
      */
     private fun getProtectedAppsFromStorage(): Set<String> {
         try {
-            val prefs = getSharedPreferences("com.example.shieldnet_app", Context.MODE_PRIVATE)
+            val prefs = getSharedPreferences("com.vku.shieldnet", Context.MODE_PRIVATE)
 
             // Android only supports StringSet (Flutter saves List, becomes Set via MethodChannel)
             val apps = prefs.getStringSet("protectedApps", null) ?: setOf()

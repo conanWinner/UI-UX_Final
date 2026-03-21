@@ -65,30 +65,32 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
   }
 
   Future<void> _loadData() async {
-    final prefs = await SharedPreferences.getInstance();
-    _selectedPackages = prefs.getStringList('protectedApps')?.toSet() ?? {};
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _selectedPackages = prefs.getStringList('protectedApps')?.toSet() ?? {};
 
-    // Sync existing selection to Android native (in case out of sync)
-    if (_selectedPackages.isNotEmpty) {
-      await BubbleService.setProtectedApps(_selectedPackages.toList());
+      if (_selectedPackages.isNotEmpty) {
+        await BubbleService.setProtectedApps(_selectedPackages.toList());
+      }
+
+      final apps = await DeviceApps.getInstalledApplications(
+        includeAppIcons: true,
+        includeSystemApps: true,
+        onlyAppsWithLaunchIntent: true,
+      );
+
+      if (mounted) {
+        setState(() {
+          _apps = apps;
+          _filtered = apps;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
-
-    // Get all launchable apps (system + user)
-    final apps = await DeviceApps.getInstalledApplications(
-      includeAppIcons: true,
-      includeSystemApps: true,
-      onlyAppsWithLaunchIntent: true,
-    );
-
-    // apps.sort(
-    //   (a, b) => a.appName.toLowerCase().compareTo(b.appName.toLowerCase()),
-    // );
-
-    setState(() {
-      _apps = apps;
-      _filtered = apps;
-      _loading = false;
-    });
   }
 
   void _onSearch(String text) {

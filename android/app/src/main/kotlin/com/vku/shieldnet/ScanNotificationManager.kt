@@ -1,4 +1,4 @@
-package com.example.shieldnet_app
+package com.vku.shieldnet
 
 import android.app.NotificationChannel
 import android.app.NotificationManager

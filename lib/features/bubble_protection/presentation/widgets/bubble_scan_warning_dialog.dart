@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../../../app/theme/typography.dart';
 import '../../../../app/theme/color_schemes.dart';
 import '../../../../app/theme/spacing.dart';
@@ -56,8 +57,8 @@ class BubbleScanWarningDialog extends StatelessWidget {
         colors: [Color(0xFFCC2929), Color(0xFFFF5252)],
       );
       headerIcon = Icons.gpp_bad_rounded;
-      headerTitle = 'Phat hien moi de doa';
-      headerBadge = 'NGUY HIEM';
+      headerTitle = 'bubble_scan.title_link'.tr();
+      headerBadge = '⚠ ${'common.status.dangerous'.tr()}';
     } else if (_isWarning) {
       accentColor = AppColors.attention;
       headerGradient = const LinearGradient(
@@ -65,8 +66,8 @@ class BubbleScanWarningDialog extends StatelessWidget {
         colors: [Color(0xFFE07B00), Color(0xFFFFAA33)],
       );
       headerIcon = Icons.gpp_maybe_rounded;
-      headerTitle = 'Can chu y';
-      headerBadge = 'CANH BAO';
+      headerTitle = 'bubble_scan.title_warning'.tr();
+      headerBadge = '⚡ ${'common.status.warning'.tr()}';
     } else {
       accentColor = AppColors.success;
       headerGradient = const LinearGradient(
@@ -74,8 +75,8 @@ class BubbleScanWarningDialog extends StatelessWidget {
         colors: [Color(0xFF1A8A4A), Color(0xFF34C77B)],
       );
       headerIcon = Icons.verified_user_rounded;
-      headerTitle = 'Noi dung an toan';
-      headerBadge = 'AN TOAN';
+      headerTitle = 'bubble_scan.title_text'.tr();
+      headerBadge = '✓ ${'common.status.safe'.tr()}';
     }
 
     return Center(
@@ -171,7 +172,7 @@ class BubbleScanWarningDialog extends StatelessWidget {
     return _buildCard(
       color: color, bgColor: bgColor,
       icon: Icons.text_snippet_rounded,
-      sectionLabel: 'Phan tich noi dung van ban',
+      sectionLabel: 'bubble_scan.section_text'.tr(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -179,15 +180,15 @@ class BubbleScanWarningDialog extends StatelessWidget {
             children: [
               Icon(isSafe ? Icons.check_circle_rounded : Icons.report_rounded, color: color, size: 20),
               const SizedBox(width: 8),
-              Text(isSafe ? 'An toan' : 'Noi dung nguy hiem',
+              Text(isSafe ? 'bubble_scan.text_safe'.tr() : 'bubble_scan.text_dangerous'.tr(),
                   style: AppTypography.labelLarge.copyWith(color: color, fontWeight: FontWeight.w700)),
               const Spacer(),
-              _buildBadge(isSafe ? '90%' : '95%', color),
+              _buildBadge('${isSafe ? 90 : 95}%', color),
             ],
           ),
           if (result.apiType != null) ...[
             const SizedBox(height: 8),
-            _buildInfoRow(Icons.category_outlined, 'Loai', _getTextTypeLabel(result.apiType!)),
+            _buildInfoRow(Icons.category_outlined, 'bubble_scan.type_label'.tr(namedArgs: {'type': ''}), _getTextTypeLabel(result.apiType!)),
           ],
           if (result.model != null && result.model!.isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -206,18 +207,18 @@ class BubbleScanWarningDialog extends StatelessWidget {
     String sectionStatus;
     if (hasDangerous) {
       color = AppColors.danger; bgColor = AppColors.danger10;
-      sectionStatus = '${urlThreats.where((t) => t.isDangerous).length} link nguy hiem';
+      sectionStatus = '${urlThreats.where((t) => t.isDangerous).length} ${'bubble_scan.url_dangerous'.tr()}';
     } else if (hasWarning) {
       color = AppColors.attention; bgColor = AppColors.attention10;
-      sectionStatus = '${urlThreats.where((t) => t.isWarning).length} link can chu y';
+      sectionStatus = '${urlThreats.where((t) => t.isWarning).length} ${'bubble_scan.url_warning'.tr()}';
     } else {
       color = AppColors.success; bgColor = AppColors.success10;
-      sectionStatus = 'Tat ca link an toan';
+      sectionStatus = 'bubble_scan.url_safe'.tr();
     }
     return _buildCard(
       color: color, bgColor: bgColor,
       icon: Icons.link_rounded,
-      sectionLabel: 'Phan tich duong dan (${urlThreats.length})',
+      sectionLabel: 'bubble_scan.section_url'.tr() + ' (${urlThreats.length})',
       child: Column(
         children: [
           Row(
@@ -263,11 +264,11 @@ class BubbleScanWarningDialog extends StatelessWidget {
           ),
           if (threat.typeDomain != null && threat.typeDomain!.isNotEmpty) ...[
             const SizedBox(height: 4),
-            _buildInfoRow(Icons.label_outline_rounded, 'Loai', threat.typeDomain!),
+            _buildInfoRow(Icons.label_outline_rounded, 'Loại', threat.typeDomain!),
           ],
           if (threat.apiResult != null) ...[
             const SizedBox(height: 2),
-            _buildInfoRow(Icons.code_rounded, 'Ma', _getUrlResultLabel(threat.apiResult!)),
+            _buildInfoRow(Icons.code_rounded, 'Mã', _getUrlResultLabel(threat.apiResult!)),
           ],
           if (threat.notes.isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -296,7 +297,7 @@ class BubbleScanWarningDialog extends StatelessWidget {
         children: [
           Icon(Icons.info_outline_rounded, color: AppColors.neutral50, size: 20),
           const SizedBox(width: 10),
-          Text('Khong co noi dung de phan tich', style: AppTypography.bodyMedium.copyWith(color: AppColors.neutral60)),
+          Text('bubble_scan.no_content'.tr(), style: AppTypography.bodyMedium.copyWith(color: AppColors.neutral60)),
         ],
       ),
     );
@@ -366,7 +367,7 @@ class BubbleScanWarningDialog extends StatelessWidget {
             backgroundColor: accentColor, foregroundColor: Colors.white, elevation: 0,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.radiusMedium)),
           ),
-          child: Text('Dong', style: AppTypography.labelLarge.copyWith(color: Colors.white, letterSpacing: 0.5)),
+          child: Text('bubble_scan.close'.tr(), style: AppTypography.labelLarge.copyWith(color: Colors.white, letterSpacing: 0.5)),
         ),
       ),
     );
@@ -374,22 +375,22 @@ class BubbleScanWarningDialog extends StatelessWidget {
 
   String _getTextTypeLabel(int type) {
     switch (type) {
-      case 0: return 'Noi dung binh thuong';
-      case 1: return 'Lua dao tai chinh';
-      case 2: return 'Gia mao co quan';
-      case 3: return 'Lua dao trung thuong';
-      case 4: return 'Lua dao tinh cam';
-      case 5: return 'Lua dao dau tu';
-      default: return 'Loai $type';
+      case 0: return 'text_scan.type_0'.tr();
+      case 1: return 'text_scan.type_1'.tr();
+      case 2: return 'text_scan.type_2'.tr();
+      case 3: return 'text_scan.type_3'.tr();
+      case 4: return 'text_scan.type_4'.tr();
+      case 5: return 'text_scan.type_5'.tr();
+      default: return 'text_scan.type_other'.tr(namedArgs: {'type': '$type'});
     }
   }
 
   String _getUrlResultLabel(int result) {
     switch (result) {
-      case 0: return 'An toan (0)';
-      case 1: return 'Nguy hiem (1)';
-      case 21: return 'Tin tuc chua cap phep (21)';
-      default: return 'Ma $result';
+      case 0: return 'url_scan.result_0'.tr();
+      case 1: return 'url_scan.result_1'.tr();
+      case 21: return 'url_scan.result_21'.tr();
+      default: return 'url_scan.result_other'.tr(namedArgs: {'code': '$result'});
     }
   }
 }

@@ -4,7 +4,7 @@
 
 import 'package:flutter/material.dart';
 import '../../features/link_scanner/presentation/screens/link_scanner_settings_screen.dart';
-import '../../features/link_scanner/presentation/screens/dangerous_links_history_screen.dart';
+import '../../features/history/presentation/threat_history_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 
 class AppRouter {
@@ -23,7 +23,7 @@ class AppRouter {
         );
       case dangerousLinksHistory:
         return MaterialPageRoute(
-          builder: (_) => const DangerousLinksHistoryScreen(),
+          builder: (_) => const ThreatHistoryScreen(),
           settings: settings,
         );
       case AppRouter.settings:

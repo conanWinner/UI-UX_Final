@@ -5,7 +5,7 @@ import 'protected_app_manager.dart';
 
 /// Service for monitoring foreground app changes and managing protected apps
 class AppMonitor extends ChangeNotifier {
-  static const String _channelName = 'com.example.shieldnet_app/app_monitor';
+  static const String _channelName = 'com.vku.shieldnet/app_monitor';
   static const MethodChannel _methodChannel = MethodChannel(_channelName);
   
   /// Timeout duration for method channel calls

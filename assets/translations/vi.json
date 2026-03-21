@@ -701,6 +701,15 @@
       "debugDesc": "Bật ghi log debug"
     }
   },
+  "accessibility_disclosure": {
+    "title": "Cần Quyền Trợ Năng",
+    "description": "ShieldNet sử dụng Dịch vụ Trợ Năng để bảo vệ bạn khỏi lừa đảo trực tuyến.\n\nQuyền này cho phép ShieldNet:",
+    "usage_links": "Phát hiện và quét các link đáng ngờ trong ứng dụng khác",
+    "usage_text": "Đọc văn bản trên màn hình để nhận diện dấu hiệu lừa đảo và phishing",
+    "usage_apps": "Theo dõi hoạt động ứng dụng để cung cấp bảo vệ theo thời gian thực",
+    "privacy_note": "ShieldNet chỉ sử dụng dữ liệu này cho mục đích bảo mật và phòng chống gian lận. Một số link đáng ngờ hoặc nội dung lừa đảo có thể được xử lý an toàn để cải thiện khả năng phát hiện. Thông tin cá nhân nhạy cảm được ẩn danh và mã hóa. ShieldNet không bán hoặc sử dụng dữ liệu của bạn cho quảng cáo.",
+    "allow_button": "Cho phép"
+  },
   "bubble_scan": {
     "title_mixed": "Phát Hiện Lừa Đảo Phức Hợp",
     "title_link": "Phát Hiện Link Độc Hại",
@@ -758,6 +767,24 @@
     "type_4": "Lừa đảo tình cảm",
     "type_5": "Lừa đảo đầu tư",
     "type_other": "Loại {type}"
+  },
+  "threat_history": {
+    "title": "Lịch sử mối đe dọa",
+    "tab_url": "URL",
+    "tab_text": "Văn bản",
+    "delete_all": "Xóa tất cả",
+    "confirm_clear_title": "Xóa tất cả lịch sử?",
+    "confirm_clear_message": "Hành động này không thể hoàn tác.",
+    "cancel": "Hủy",
+    "delete_all_btn": "Xóa tất cả",
+    "empty_url": "Không có URL nguy hiểm nào",
+    "empty_text": "Không có văn bản nguy hiểm nào",
+    "empty_subtitle": "Hệ thống không phát hiện rủi ro.",
+    "copy_url": "Sao chép URL",
+    "copy_text": "Sao chép văn bản",
+    "delete": "Xóa",
+    "copied_url": "Đã sao chép URL",
+    "copied_text": "Đã sao chép văn bản"
   },
   "scan": {
     "loading": {

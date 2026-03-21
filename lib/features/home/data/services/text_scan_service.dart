@@ -3,9 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/text_scan_result.dart';
 
-/// Text Scan Service - Calls real API at http://113.160.225.173:8001/infer/content/
+/// Text Scan Service - Calls real API at https://dgs.id.vn/api/domain/infer/content/
 class TextScanService {
-  static const _apiUrl = 'http://113.160.225.173:8001/infer/content/';
+  static const _apiUrl = 'https://dgs.id.vn/api/domain/infer/content/';
 
   TextScanService();
 
