@@ -7,7 +7,6 @@ import '../../features/home/data/models/url_scan_result.dart';
 import '../../features/home/data/services/url_scan_history_service.dart';
 import '../../features/bubble_protection/data/services/safe_browsing_client.dart';
 import '../../features/bubble_protection/data/services/security_analyzer.dart';
-import '../../features/bubble_protection/presentation/widgets/bubble_scan_warning_dialog.dart';
 import '../../features/history/data/services/text_scan_history_service.dart';
 
 /// Service to handle bubble scan events from native Android
@@ -37,15 +36,21 @@ class BubbleScanService {
 
   /// Setup method call handler to receive events from native
   static void _setupMethodCallHandler() {
+    debugPrint('🔧 Setting up BubbleScanService method call handler');
+    
     _channel.setMethodCallHandler((call) async {
+      debugPrint('📞 BubbleScanService received: ${call.method}');
+      
       if (call.method == 'onTextScanned') {
         final payload = call.arguments as String?;
+        debugPrint('   Payload length: ${payload?.length ?? 0}');
         if (payload != null && payload.isNotEmpty) {
           await _handlePayload(payload);
         }
       }
     });
     _handlerSetup = true;
+    debugPrint('✅ BubbleScanService handler ready');
   }
 
   /// Get current context from navigator key (internal use)
@@ -281,6 +286,13 @@ class BubbleScanService {
     bool? textScanned,
   }) async {
     try {
+      debugPrint('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+      debugPrint('📤 Sending scan result to Kotlin...');
+      debugPrint('   isSafe: $isSafe');
+      debugPrint('   label: $label');
+      debugPrint('   textScanned: $textScanned');
+      debugPrint('   urlResults: ${urlResults?.length ?? 0} items');
+      
       await _channel.invokeMethod('showScanResult', {
         'isSafe': isSafe,
         'label': label,
@@ -294,6 +306,7 @@ class BubbleScanService {
         if (textModel != null) 'textModel': textModel,
         if (textScanned != null) 'textScanned': textScanned,
       });
+      debugPrint('✅ Scan result sent to Kotlin');
     } catch (e) {
       debugPrint('❌ Error sending result to Kotlin: $e');
     }

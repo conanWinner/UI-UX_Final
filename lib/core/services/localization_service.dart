@@ -15,8 +15,8 @@ class LocalizationService {
     Locale('vi'), // Vietnamese
   ];
   
-  /// Default locale (English)
-  static const Locale defaultLocale = Locale('en');
+  /// Default locale (Vietnamese)
+  static const Locale defaultLocale = Locale('vi');
   
   /// Get saved language preference from SharedPreferences with retry mechanism
   static Future<Locale> getSavedLanguage() async {
@@ -44,10 +44,9 @@ class LocalizationService {
           }
         }
         
-        // If no saved language or unsupported language, try system language
-        final systemLocale = getSystemLanguage();
-        AppLogger.info('No saved language found, using system language: ${systemLocale.languageCode}');
-        return systemLocale;
+        // If no saved language or unsupported language, default to Vietnamese
+        AppLogger.info('No saved language found, defaulting to Vietnamese');
+        return defaultLocale;
         
       } catch (e) {
         lastException = e is Exception ? e : Exception(e.toString());

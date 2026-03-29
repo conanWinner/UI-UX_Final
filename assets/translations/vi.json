@@ -292,6 +292,19 @@
     "subtitle": "Bảo vệ bạn khỏi lừa đảo",
     "developing": "Tính năng đang phát triển",
     "systemProtected": "Hệ thống được bảo vệ",
+    "systemProtectedSubtitle": "Bong bóng bảo vệ đang hoạt động",
+    "systemUnprotected": "Chưa bật bảo vệ",
+    "systemUnprotectedSubtitle": "Hãy bật Bong bóng lưới chắn để bảo vệ bạn",
+    "bubbleToggle": {
+      "title": "Bong bóng bảo vệ",
+      "description": "Quét nội dung nguy hại từ mọi ứng dụng",
+      "permissionTitle": "Cần cấp quyền",
+      "permissionOverlay": "Quyền hiển thị nổi trên màn hình",
+      "permissionOverlayDesc": "Để hiển thị bong bóng bảo vệ trên các ứng dụng khác",
+      "permissionUsageStats": "Quyền truy cập dữ liệu sử dụng",
+      "permissionUsageStatsDesc": "Để biết bạn đang dùng ứng dụng nào và hiện bong bóng đúng lúc",
+      "permissionButton": "Cấp quyền ngay"
+    },
     "dangerousLinksHistory": "Lịch sử Link Nguy hiểm",
     "dangerousLinksHistoryDesc": "Xem các link đã phát hiện nguy hiểm",
     "quickCheck": {
@@ -424,7 +437,11 @@
         },
         "grantButton": "Bật",
         "selectButton": "Chọn Ứng Dụng",
-        "allGranted": "Đã cấp tất cả quyền! Bây giờ bạn có thể chọn ứng dụng để giám sát."
+        "allGranted": "Đã cấp tất cả quyền! Bây giờ bạn có thể chọn ứng dụng để giám sát.",
+        "usageStats": {
+          "title": "Quyền Truy Cập Sử Dụng",
+          "description": "Phát hiện ứng dụng nào đang ở foreground để hiển thị bubble đúng lúc"
+        }
       }
     },
     "control": {

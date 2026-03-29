@@ -23,9 +23,9 @@ class BubbleService {
     }
   }
 
-  static Future<bool> hasAccessibilityPermission() async {
+  static Future<bool> hasUsageStatsPermission() async {
     try {
-      final result = await _channel.invokeMethod<bool>('hasAccessibilityPermission');
+      final result = await _channel.invokeMethod<bool>('hasUsageStatsPermission');
       return result ?? false;
     } catch (e) {
       return false;
@@ -40,9 +40,9 @@ class BubbleService {
     }
   }
 
-  static Future<void> requestAccessibilityPermission() async {
+  static Future<void> requestUsageStatsPermission() async {
     try {
-      await _channel.invokeMethod('requestAccessibilityPermission');
+      await _channel.invokeMethod('requestUsageStatsPermission');
     } catch (e) {
       rethrow;
     }
@@ -71,5 +71,29 @@ class BubbleService {
     } catch (e) {
       return false;
     }
+  }
+
+  /// Request a screen capture via MediaProjection.
+  /// Returns a map with `success: bool` and `imageBytes: Uint8List` on success.
+  static Future<Map<String, dynamic>> startOcrScan() async {
+    final raw = await _channel.invokeMethod<Map>('startOcrScan');
+    return raw != null ? Map<String, dynamic>.from(raw) : {'success': false};
+  }
+
+  /// Run OCR on the previously captured screenshot within the given crop rect.
+  /// Returns a map with `success`, `rawText`, `cleanText`, `urls`, `error`.
+  static Future<Map<String, dynamic>> performOcr({
+    required int x,
+    required int y,
+    required int width,
+    required int height,
+  }) async {
+    final raw = await _channel.invokeMethod<Map>('performOcr', {
+      'x': x,
+      'y': y,
+      'width': width,
+      'height': height,
+    });
+    return raw != null ? Map<String, dynamic>.from(raw) : {'success': false};
   }
 }

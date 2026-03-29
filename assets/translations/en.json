@@ -282,6 +282,19 @@
     "subtitle": "Protect yourself from scams",
     "developing": "Feature in development",
     "systemProtected": "System Protected",
+    "systemProtectedSubtitle": "Protection bubble is active",
+    "systemUnprotected": "Protection Off",
+    "systemUnprotectedSubtitle": "Enable the protection bubble to stay safe",
+    "bubbleToggle": {
+      "title": "Protection Bubble",
+      "description": "Scan harmful content from any app",
+      "permissionTitle": "Permissions Required",
+      "permissionOverlay": "Display over other apps",
+      "permissionOverlayDesc": "To show the protection bubble on top of other apps",
+      "permissionUsageStats": "Usage data access",
+      "permissionUsageStatsDesc": "To detect which app you're using and show the bubble at the right time",
+      "permissionButton": "Grant Now"
+    },
     "dangerousLinksHistory": "Dangerous Links History",
     "dangerousLinksHistoryDesc": "View detected dangerous links",
     "quickCheck": {
@@ -414,7 +427,11 @@
         },
         "grantButton": "Enable",
         "selectButton": "Select Apps",
-        "allGranted": "All permissions granted! You can now select apps to monitor."
+        "allGranted": "All permissions granted! You can now select apps to monitor.",
+        "usageStats": {
+          "title": "Usage Access",
+          "description": "Detect which app is in the foreground to show the bubble at the right time"
+        }
       }
     },
     "control": {

@@ -76,9 +76,6 @@ class _AnimatedBubbleWidgetState extends State<AnimatedBubbleWidget>
       longPressThreshold: widget.controller.configuration.longPressDuration,
       sensitivity: widget.controller.configuration.gestureSensitivity,
       onTap: _handleTap,
-      onLongPressStart: _handleLongPressStart,
-      onLongPressComplete: _handleLongPressComplete,
-      onLongPressCancel: _handleLongPressCancel,
       onDragStart: _handleDragStart,
       onDragUpdate: _handleDragUpdate,
       onDragEnd: _handleDragEnd,
@@ -158,12 +155,7 @@ class _AnimatedBubbleWidgetState extends State<AnimatedBubbleWidget>
         // Navigate to history screen
         break;
       case 'clipboard':
-        // Trigger clipboard check - use the private method from controller
-        widget.controller.handleLongPressStart();
-        // Simulate long press completion after delay
-        Future.delayed(widget.controller.configuration.longPressDuration, () {
-          // This will trigger the quick scan
-        });
+        // No longer supported via Flutter bubble controller
         break;
       case 'toggle':
         // Toggle protection by updating configuration
@@ -210,39 +202,6 @@ class _AnimatedBubbleWidgetState extends State<AnimatedBubbleWidget>
     
     // Call external callback
     widget.onTap?.call();
-  }
-
-  /// Handle long press start
-  void _handleLongPressStart() {
-    debugPrint('AnimatedBubbleWidget: Long press started');
-    
-    // Trigger scale effect for feedback
-    _animationEngine.performScaleEffect();
-    
-    // Notify controller
-    widget.controller.handleLongPressStart();
-  }
-
-  /// Handle long press completion
-  void _handleLongPressComplete() {
-    debugPrint('AnimatedBubbleWidget: Long press completed - starting quick scan');
-    
-    // Trigger radar effect
-    _animationEngine.showRadarEffect();
-    
-    // The controller will handle the quick scan internally
-    // when long press is completed through handleLongPressStart
-  }
-
-  /// Handle long press cancellation
-  void _handleLongPressCancel() {
-    debugPrint('AnimatedBubbleWidget: Long press cancelled');
-    
-    // Stop any ongoing animations
-    _animationEngine.stopAllAnimations();
-    
-    // Notify controller
-    widget.controller.handleLongPressEnd();
   }
 
   /// Handle drag start

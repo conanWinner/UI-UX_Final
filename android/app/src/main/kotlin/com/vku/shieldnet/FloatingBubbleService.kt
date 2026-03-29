@@ -21,6 +21,9 @@ import android.widget.LinearLayout
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.MethodChannel
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.widget.ProgressBar
 
 class FloatingBubbleService : Service() {
 
@@ -37,16 +40,14 @@ class FloatingBubbleService : Service() {
     private var lastKnownPackage: String? = null
     private var lastKnownProtectedApps: Set<String> = setOf()
     private var lastCheckTime: Long = 0
-    private var lastAccessibilityEventTime: Long = 0
 
     // Debounce: Prevent rapid hide/show during multiple window events
     private var pendingCheckRunnable: Runnable? = null
     private val debounceDelay = 100L // 100ms debounce (faster response)
 
-    // Fallback check: Only if AccessibilityService not responding
+    // Background monitoring check interval
     private var fallbackCheckRunnable: Runnable? = null
-    private val FALLBACK_CHECK_INTERVAL = 5000L  // 5 seconds (more frequent for better detection)
-    private val ACCESSIBILITY_EVENT_TIMEOUT = 3000L  // If no event in 3s, enable fallback
+    private val FALLBACK_CHECK_INTERVAL = 5000L  // 5 seconds
 
     // Scan state: Prevent spam clicking
     private var isScanning = false
@@ -62,10 +63,12 @@ class FloatingBubbleService : Service() {
     // Configuration
     private val enableSnapToEdge = false // Set to false to disable snap to edge
     
-    // Managers for cleaner code organization
+    // Long-press progress animation
+    private var longPressProgressAnimator: ValueAnimator? = null
+    private var progressOverlayView: View? = null
+    
     private lateinit var notificationManager: ScanNotificationManager
     private lateinit var scanResultPopup: ScanResultPopup
-    private lateinit var linkScanManager: LinkScanManager
     private lateinit var scanResultHandler: ScanResultHandler
     private lateinit var dangerousLinkDatabase: DangerousLinkDatabase
 
@@ -105,24 +108,48 @@ class FloatingBubbleService : Service() {
                 isScanning = false
                 android.util.Log.d("FloatingBubble", "🔓 Scan completed, bubble unlocked")
 
-                // Dismiss scanning notification
-                notificationManager.dismissScanningNotification()
-
-                // Show native popup immediately (works from any app, no Flutter engine needed)
-                try {
-                    scanResultPopup.show(
-                        isSafe = isSafe,
-                        label = label,
-                        evidence = evidence,
-                        recommendation = recommendation,
-                        textLabel = textLabel,
-                        textType = textType,
-                        textModel = textModel,
-                        textScanned = textScanned,
-                        urlResultsJson = urlResultsJson
+                if (isSafe) {
+                    // ✅ SAFE result: mini feedback only (no disruptive popup)
+                    android.util.Log.d("FloatingBubble", "✅ Safe result — showing mini feedback")
+                    
+                    // Haptic: gentle confirm
+                    bubbleView?.performHapticFeedback(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                            android.view.HapticFeedbackConstants.CONFIRM
+                        else android.view.HapticFeedbackConstants.CONTEXT_CLICK
                     )
-                } catch (e: Exception) {
-                    android.util.Log.e("FloatingBubble", "❌ Error showing popup: ${e.message}", e)
+                    
+                    // Animate bubble green glow + checkmark
+                    showSafeResultMiniFeedback()
+                    
+                    // Show custom persistent notification banner instead of toast
+                    SafeScanFeedbackOverlay(this@FloatingBubbleService).show()
+                } else {
+                    // ⚠️ DANGEROUS result: show full popup with details
+                    android.util.Log.d("FloatingBubble", "⚠️ Dangerous result — showing full popup")
+                    
+                    // Haptic: strong warning
+                    bubbleView?.performHapticFeedback(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                            android.view.HapticFeedbackConstants.REJECT
+                        else android.view.HapticFeedbackConstants.LONG_PRESS
+                    )
+                    
+                    try {
+                        scanResultPopup.show(
+                            isSafe = isSafe,
+                            label = label,
+                            evidence = evidence,
+                            recommendation = recommendation,
+                            textLabel = textLabel,
+                            textType = textType,
+                            textModel = textModel,
+                            textScanned = textScanned,
+                            urlResultsJson = urlResultsJson
+                        )
+                    } catch (e: Exception) {
+                        android.util.Log.e("FloatingBubble", "❌ Error showing popup: ${e.message}", e)
+                    }
                 }
             }
         }
@@ -133,13 +160,33 @@ class FloatingBubbleService : Service() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == "com.vku.shieldnet.SCAN_CANCELLED") {
                 android.util.Log.d("FloatingBubble", "🚫 Scan was cancelled - no content found")
-
-                // Unlock bubble for next scan
-                isScanning = false
-
-                // Dismiss scanning notification
-                notificationManager.dismissScanningNotification()
+                // Animation overlay is dismissed by ScreenCaptureService
+                unlockScanning()
             }
+        }
+    }
+
+    /**
+     * Receives DO_SCREEN_CAPTURE from MainActivity with MediaProjection token.
+     * Starts ScreenCaptureService (foreground, type=mediaProjection) to do the actual capture.
+     * Note: Animation overlay is now handled by ScreenCaptureService itself.
+     */
+    private val doScreenCaptureReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != "com.vku.shieldnet.DO_SCREEN_CAPTURE") return
+
+            val resultCode = intent.getIntExtra("resultCode", 0)
+            @Suppress("DEPRECATION")
+            val data = intent.getParcelableExtra<Intent>("data") ?: return
+
+            android.util.Log.d("FloatingBubble", "📸 DO_SCREEN_CAPTURE — starting ScreenCaptureService")
+            val serviceIntent = ScreenCaptureService.newIntent(this@FloatingBubbleService, resultCode, data)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+            // Animation overlay is now managed by ScreenCaptureService
         }
     }
 
@@ -166,7 +213,6 @@ class FloatingBubbleService : Service() {
         // Initialize managers
         notificationManager = ScanNotificationManager(this)
         scanResultPopup = ScanResultPopup(this, windowManager)
-        linkScanManager = LinkScanManager(this)
         dangerousLinkDatabase = DangerousLinkDatabase(this)
         scanResultHandler = ScanResultHandler(this, dangerousLinkDatabase)
         android.util.Log.d("FloatingBubble", "✅ Managers initialized")
@@ -224,10 +270,25 @@ class FloatingBubbleService : Service() {
                         longPressTimer = Runnable {
                             if (!hasMoved && !isDragging) {
                                 android.util.Log.d("FloatingBubble", "🟢 Long press detected!")
+                                // Haptic feedback: CONFIRM when long press completes
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                    v.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+                                } else {
+                                    v.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                                }
                                 handleLongPress()
                             }
                         }
                         handler.postDelayed(longPressTimer!!, 3000) // 3 seconds
+                        
+                        // Start circular progress animation after 200ms (confirms user intent)
+                        handler.postDelayed({
+                            if (!hasMoved && !isDragging) {
+                                // Haptic feedback: subtle tick when hold intent detected
+                                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                                startLongPressProgressAnimation()
+                            }
+                        }, 200)
                         true
                     }
                     MotionEvent.ACTION_MOVE -> {
@@ -240,8 +301,9 @@ class FloatingBubbleService : Service() {
                         if (distance > 20f && !hasMoved) { // Drag threshold
                             hasMoved = true
                             isDragging = true
-                            // Cancel long press
+                            // Cancel long press and progress animation
                             longPressTimer?.let { handler.removeCallbacks(it) }
+                            cancelLongPressProgressAnimation()
                             android.util.Log.d("FloatingBubble", "🔄 Drag started")
                         }
                         
@@ -277,8 +339,9 @@ class FloatingBubbleService : Service() {
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                         android.util.Log.d("FloatingBubble", "👆 ACTION_UP: isDragging=$isDragging, hasMoved=$hasMoved")
                         
-                        // Cancel long press timer
+                        // Cancel long press timer and progress animation
                         longPressTimer?.let { handler.removeCallbacks(it) }
+                        cancelLongPressProgressAnimation()
                         
                         if (isDragging) {
                             // Snap to edge after drag (optional)
@@ -340,20 +403,7 @@ class FloatingBubbleService : Service() {
                                         .start()
                                 }
                                 
-                                // Show hint based on scan status
-                                if (currentScanResults.isEmpty()) {
-                                    android.widget.Toast.makeText(
-                                        this@FloatingBubbleService,
-                                        "Nhấn 2 lần để xem chi tiết • Nhấn giữ 3s để quét",
-                                        android.widget.Toast.LENGTH_SHORT
-                                    ).show()
-                                } else {
-                                    android.widget.Toast.makeText(
-                                        this@FloatingBubbleService,
-                                        "Nhấn 2 lần để xem ${currentScanResults.size} link đã quét",
-                                        android.widget.Toast.LENGTH_SHORT
-                                    ).show()
-                                }
+                                // Subtle visual feedback for first tap (no Toast — per user request)
                             }
                         }
                         
@@ -373,34 +423,15 @@ class FloatingBubbleService : Service() {
 
         // Register receiver for protected apps updates
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            registerReceiver(
-                protectedAppsReceiver,
-                IntentFilter("com.vku.shieldnet.PROTECTED_APPS_UPDATED"),
-                Context.RECEIVER_EXPORTED
-            )
-            registerReceiver(
-                scanResultReceiver,
-                IntentFilter("com.vku.shieldnet.SHOW_SCAN_RESULT"),
-                Context.RECEIVER_EXPORTED
-            )
-            registerReceiver(
-                scanCancelledReceiver,
-                IntentFilter("com.vku.shieldnet.SCAN_CANCELLED"),
-                Context.RECEIVER_EXPORTED
-            )
+            registerReceiver(protectedAppsReceiver, IntentFilter("com.vku.shieldnet.PROTECTED_APPS_UPDATED"), Context.RECEIVER_EXPORTED)
+            registerReceiver(scanResultReceiver, IntentFilter("com.vku.shieldnet.SHOW_SCAN_RESULT"), Context.RECEIVER_EXPORTED)
+            registerReceiver(scanCancelledReceiver, IntentFilter("com.vku.shieldnet.SCAN_CANCELLED"), Context.RECEIVER_EXPORTED)
+            registerReceiver(doScreenCaptureReceiver, IntentFilter("com.vku.shieldnet.DO_SCREEN_CAPTURE"), Context.RECEIVER_EXPORTED)
         } else {
-            registerReceiver(
-                protectedAppsReceiver,
-                IntentFilter("com.vku.shieldnet.PROTECTED_APPS_UPDATED")
-            )
-            registerReceiver(
-                scanResultReceiver,
-                IntentFilter("com.vku.shieldnet.SHOW_SCAN_RESULT")
-            )
-            registerReceiver(
-                scanCancelledReceiver,
-                IntentFilter("com.vku.shieldnet.SCAN_CANCELLED")
-            )
+            registerReceiver(protectedAppsReceiver, IntentFilter("com.vku.shieldnet.PROTECTED_APPS_UPDATED"))
+            registerReceiver(scanResultReceiver, IntentFilter("com.vku.shieldnet.SHOW_SCAN_RESULT"))
+            registerReceiver(scanCancelledReceiver, IntentFilter("com.vku.shieldnet.SCAN_CANCELLED"))
+            registerReceiver(doScreenCaptureReceiver, IntentFilter("com.vku.shieldnet.DO_SCREEN_CAPTURE"))
         }
         android.util.Log.d("FloatingBubble", "✅ Broadcast receivers registered")
 
@@ -423,6 +454,7 @@ class FloatingBubbleService : Service() {
             unregisterReceiver(protectedAppsReceiver)
             unregisterReceiver(scanResultReceiver)
             unregisterReceiver(scanCancelledReceiver)
+            unregisterReceiver(doScreenCaptureReceiver)
         } catch (e: Exception) {
             // Receiver not registered
         }
@@ -430,38 +462,19 @@ class FloatingBubbleService : Service() {
 
     /**
      * Start monitoring foreground app
-     * Primary: Uses AccessibilityService events for real-time detection
-     * Fallback: Only check every 30s if AccessibilityService not responding
+     * Primary: UsageStatsManager polling every 1.5s
+     * Fallback: ActivityManager.getRunningTasks (deprecated but works without extra permission)
      */
     private fun startMonitoringForegroundApp() {
-        // Setup listener from UnifiedAccessibilityService - PRIMARY METHOD
-        UnifiedAccessibilityService.setOnPackageChangeListener {
-            android.util.Log.d("FloatingBubble", "🔄 App changed (from AccessibilityService) → checking visibility")
-            lastAccessibilityEventTime = System.currentTimeMillis()
-            checkAndUpdateBubbleVisibilityDebounced()
-        }
-
-        // Fallback: Check every 5 seconds ONLY if AccessibilityService not responding
-        // This helps catch app resume events that AccessibilityService might miss
+        // Poll UsageStats every 1.5 seconds to detect foreground app changes
         fallbackCheckRunnable = object : Runnable {
             override fun run() {
-                val timeSinceLastEvent = System.currentTimeMillis() - lastAccessibilityEventTime
-
-                // If no AccessibilityEvent in 3 seconds, enable fallback checking
-                if (timeSinceLastEvent > ACCESSIBILITY_EVENT_TIMEOUT) {
-                    android.util.Log.d("FloatingBubble", "⚠️ No AccessibilityEvent for ${timeSinceLastEvent}ms, running fallback check")
-                    checkAndUpdateBubbleVisibility()
-                } else {
-                    android.util.Log.v("FloatingBubble", "✅ AccessibilityService active, skipping fallback")
-                }
-
-                // Re-schedule fallback check every 5 seconds
-                handler.postDelayed(this, FALLBACK_CHECK_INTERVAL)
+                checkAndUpdateBubbleVisibilityDebounced()
+                handler.postDelayed(this, 1500L)
             }
         }
-        fallbackCheckRunnable?.let { handler.postDelayed(it, FALLBACK_CHECK_INTERVAL) }
-
-        android.util.Log.d("FloatingBubble", "✅ Monitoring started: Primary=AccessibilityEvent, Fallback=30s")
+        handler.post(fallbackCheckRunnable!!)
+        android.util.Log.d("FloatingBubble", "✅ Monitoring started: Primary=UsageStats polling (1.5s)")
     }
 
     /**
@@ -470,7 +483,6 @@ class FloatingBubbleService : Service() {
     private fun stopMonitoringForegroundApp() {
         handler.removeCallbacksAndMessages(null)
         fallbackCheckRunnable?.let { handler.removeCallbacks(it) }
-        UnifiedAccessibilityService.clearOnPackageChangeListener()
         android.util.Log.d("FloatingBubble", "🛑 Monitoring stopped")
     }
 
@@ -497,9 +509,9 @@ class FloatingBubbleService : Service() {
             try {
                 lastCheckTime = System.currentTimeMillis()
 
-                // Prioritize UnifiedAccessibilityService for real-time accuracy
-                val currentPackage = UnifiedAccessibilityService.getCurrentPackage()
-                    ?: getCurrentForegroundApp() // Fallback if UnifiedAccessibilityService not active
+                // Prioritize UsageStats for foreground app detection
+                val currentPackage = getAppFromUsageStats()
+                    ?: getCurrentForegroundApp() // Fallback to ActivityManager
 
                 val protectedApps = getProtectedAppsFromStorage()
 
@@ -655,6 +667,84 @@ class FloatingBubbleService : Service() {
     }
 
     /**
+     * Start circular progress animation around the bubble during long-press.
+     * Shows a ring filling from 0% → 100% over 2800ms (3s total - 200ms initial delay).
+     */
+    private fun startLongPressProgressAnimation() {
+        android.util.Log.d("FloatingBubble", "🔄 Starting long-press progress animation")
+        
+        val bubbleIcon = bubbleView?.findViewById<ImageView>(R.id.bubble_icon) ?: return
+        val progressRing = bubbleView?.findViewById<ProgressBar>(R.id.long_press_progress)
+        
+        // Show the progress ring
+        progressRing?.visibility = View.VISIBLE
+        progressRing?.progress = 0
+        
+        // Scale up bubble slightly to indicate "active hold"
+        bubbleIcon.animate()
+            .scaleX(1.15f)
+            .scaleY(1.15f)
+            .setDuration(200)
+            .start()
+        
+        // Animate progress from 0 → 100 over 2800ms
+        longPressProgressAnimator?.cancel()
+        longPressProgressAnimator = ValueAnimator.ofInt(0, 100).apply {
+            duration = 2800 // 3000ms total - 200ms initial delay
+            addUpdateListener { animator ->
+                val progress = animator.animatedValue as Int
+                progressRing?.progress = progress
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    // Progress complete — pulse effect
+                    progressRing?.progress = 100
+                    bubbleIcon.animate()
+                        .scaleX(1.25f)
+                        .scaleY(1.25f)
+                        .setDuration(100)
+                        .withEndAction {
+                            bubbleIcon.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .setDuration(150)
+                                .start()
+                        }
+                        .start()
+                    // Hide progress ring after completion pulse
+                    handler.postDelayed({
+                        progressRing?.visibility = View.GONE
+                        progressRing?.progress = 0
+                    }, 300)
+                }
+            })
+            start()
+        }
+    }
+
+    /**
+     * Cancel the long-press progress animation (user released early or started dragging).
+     */
+    private fun cancelLongPressProgressAnimation() {
+        longPressProgressAnimator?.cancel()
+        longPressProgressAnimator = null
+        
+        val bubbleIcon = bubbleView?.findViewById<ImageView>(R.id.bubble_icon)
+        val progressRing = bubbleView?.findViewById<ProgressBar>(R.id.long_press_progress)
+        
+        // Smoothly reset scale
+        bubbleIcon?.animate()
+            ?.scaleX(1f)
+            ?.scaleY(1f)
+            ?.setDuration(150)
+            ?.start()
+        
+        // Hide and reset progress
+        progressRing?.visibility = View.GONE
+        progressRing?.progress = 0
+    }
+
+    /**
      * Hide bubble
      */
     private fun hideBubble() {
@@ -743,116 +833,43 @@ class FloatingBubbleService : Service() {
         // Animation for long press
         animateBubbleClick()
 
-        // Show native notification
-        notificationManager.showScanningNotification("Đang quét tất cả link trên màn hình...")
+        // Hide bubble BEFORE screen capture so it doesn't appear in screenshot
+        hideBubble()
+        android.util.Log.d("FloatingBubble", "🔵 Bubble hidden for screen capture")
 
-        // Start real link scanning process
+        // Start OCR scan process
         Handler(Looper.getMainLooper()).postDelayed({
-            performRealLinkScan()
-        }, 1000) // 1 second delay to show scanning animation
+            performOcrScan()
+        }, 300) // 300ms delay (enough for animation, reduced from 1000ms)
     }
-    
+
     /**
-     * Perform real link scanning using LinkScanManager
-     * Uses scanContentAndLinks() to get both text and URLs, then sends to Flutter for analysis
+     * Trigger OCR scan by launching the transparent MediaProjectionRequestActivity.
+     * That activity shows the permission dialog without covering the target app,
+     * then starts ScreenCaptureService which captures the correct screen.
      */
-    private fun performRealLinkScan() {
-        android.util.Log.d("FloatingBubble", "🔍 Starting combined content+links scan...")
-
-        try {
-            val scanResult = linkScanManager.scanContentAndLinks()
-            val success = scanResult["success"] as? Boolean ?: false
-
-            if (!success) {
-                android.util.Log.w("FloatingBubble", "⚠️ Scan failed: ${scanResult["error"]}")
-                unlockScanning()
-                notificationManager.dismissScanningNotification()
-                return
-            }
-
-            val scanType = scanResult["scanType"] as? String ?: "empty"
-            val urls = (scanResult["urls"] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-            val fullText = scanResult["fullText"] as? String ?: ""
-            val textWithoutLinks = scanResult["textWithoutLinks"] as? String ?: ""
-
-            android.util.Log.d("FloatingBubble", "📊 Scan type: $scanType, urls: ${urls.size}, text length: ${fullText.length}")
-
-            if (scanType == "empty") {
-                android.util.Log.d("FloatingBubble", "ℹ️ Nothing found on screen")
-                unlockScanning()
-                notificationManager.dismissScanningNotification()
-                scanResultHandler.handleNoLinksFound(object : ScanResultHandler.ResultCallback {
-                    override fun onResultsProcessed(results: List<LinkScanResult>) {}
-                    override fun onScanningUnlocked() { unlockScanning() }
-                })
-                return
-            }
-
-            // Send to Flutter for analysis via broadcast
-            val intent = Intent("com.vku.shieldnet.TEXT_SCANNED")
-            intent.setPackage(packageName)
-            val payload = org.json.JSONObject().apply {
-                put("scanType", scanType)
-                put("urls", org.json.JSONArray(urls))
-                put("fullText", fullText)
-                put("textWithoutLinks", textWithoutLinks)
-            }.toString()
-            intent.putExtra("text", payload)
-            android.util.Log.d("FloatingBubble", "📤 Sending TEXT_SCANNED broadcast to MainActivity...")
-            sendBroadcast(intent)
-            android.util.Log.d("FloatingBubble", "✅ Broadcast sent. Waiting for Flutter result (timeout: 20s)...")
-
-        } catch (e: Exception) {
-            android.util.Log.w("FloatingBubble", "⚠️ Scan failed: ${e.message}")
-            unlockScanning()
-            notificationManager.dismissScanningNotification()
-        }
+    private fun performOcrScan() {
+        android.util.Log.d("FloatingBubble", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+        android.util.Log.d("FloatingBubble", "📸 STARTING OCR SCAN FLOW")
+        android.util.Log.d("FloatingBubble", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+        android.util.Log.d("FloatingBubble", "Step 1: Launching MediaProjectionRequestActivity...")
+        MediaProjectionRequestActivity.start(this)
+        android.util.Log.d("FloatingBubble", "Step 1: ✅ Activity launch intent sent")
     }
     /**
      * Unlock scanning state and dismiss notification
      */
     private fun unlockScanning() {
         isScanning = false
-        notificationManager.dismissScanningNotification()
+        // Animation overlay is dismissed by ScreenCaptureService
         android.util.Log.d("FloatingBubble", "🔓 Scanning unlocked")
-    }
-    
-    /**
-     * Create demo data for fallback/testing (kept for compatibility)
-     */
-    private fun simulateLinkScan() {
-        try {
-            android.util.Log.d("FloatingBubble", "🎭 Using demo data as fallback...")
-            
-            // Use LinkScanManager to create demo data
-            val demoResults = linkScanManager.createDemoData()
-            
-            // Save results
-            currentScanResults = demoResults
-            lastScanTime = System.currentTimeMillis()
-            
-            // Process using ScanResultHandler
-            scanResultHandler.handleFallbackToDemo(
-                demoResults, 
-                "Fallback to demo data",
-                getCurrentAppPackage(),
-                object : ScanResultHandler.ResultCallback {
-                    override fun onResultsProcessed(results: List<LinkScanResult>) {
-                        android.util.Log.d("FloatingBubble", "📊 Demo results processed")
-                    }
-                    
-                    override fun onScanningUnlocked() {
-                        unlockScanning()
-                    }
-                }
-            )
-            
-        } catch (e: Exception) {
-            android.util.Log.e("FloatingBubble", "❌ Error in demo data creation: ${e.message}", e)
-            unlockScanning()
+        // Re-show bubble after scan completes
+        Handler(Looper.getMainLooper()).post {
+            showBubble()
+            android.util.Log.d("FloatingBubble", "🔵 Bubble re-shown after scan")
         }
     }
-
+    
     /**
      * Show links details popup when bubble is clicked
      */
@@ -1226,25 +1243,6 @@ class FloatingBubbleService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     /**
-     * Request AccessibilityService to scan text from current screen
-     */
-    private fun requestTextScan() {
-        try {
-            android.util.Log.d("FloatingBubble", "🔍 ============> Requesting text scan from UnifiedAccessibilityService...")
-
-            if (UnifiedAccessibilityService.getInstance() == null) {
-                android.util.Log.w("FloatingBubble", "⚠️ UnifiedAccessibilityService not available. Please enable it in settings.")
-                return
-            }
-
-            // Request scan
-            UnifiedAccessibilityService.requestTextScan()
-        } catch (e: Exception) {
-            android.util.Log.e("FloatingBubble", "❌ Error requesting text scan: ${e.message}", e)
-        }
-    }
-
-    /**
      * Animation when bubble is long pressed
      */
     private fun animateBubbleClick() {
@@ -1602,19 +1600,62 @@ class FloatingBubbleService : Service() {
     }
     
     /**
+     * Show mini feedback when scan result is SAFE (no threats found).
+     * Tints the bubble green for 3 seconds instead of showing a disruptive popup.
+     */
+    private fun showSafeResultMiniFeedback() {
+        try {
+            val bubbleIcon = bubbleView?.findViewById<ImageView>(R.id.bubble_icon) ?: return
+            
+            android.util.Log.d("FloatingBubble", "✅ Showing safe result mini feedback")
+            
+            // Animate: scale up briefly, tint green
+            bubbleIcon.animate()
+                .scaleX(1.2f)
+                .scaleY(1.2f)
+                .setDuration(200)
+                .withEndAction {
+                    bubbleIcon.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(200)
+                        .start()
+                }
+                .start()
+            
+            // Apply green tint overlay
+            bubbleIcon.setColorFilter(
+                android.graphics.Color.parseColor("#40C58B"),
+                android.graphics.PorterDuff.Mode.SRC_ATOP
+            )
+            
+            // Revert after 3 seconds
+            handler.postDelayed({
+                try {
+                    bubbleIcon.clearColorFilter()
+                    android.util.Log.d("FloatingBubble", "✅ Safe feedback reverted to normal")
+                } catch (e: Exception) {
+                    android.util.Log.w("FloatingBubble", "Error reverting safe feedback: ${e.message}")
+                }
+            }, 3000)
+            
+        } catch (e: Exception) {
+            android.util.Log.w("FloatingBubble", "Error showing safe result feedback: ${e.message}")
+        }
+    }
+    
+    /**
      * Lấy package name của app hiện tại
      * Sử dụng cùng logic với checkAndUpdateBubbleVisibilityDebounced để đảm bảo consistency
      */
     private fun getCurrentAppPackage(): String {
         return try {
-            // Prioritize UnifiedAccessibilityService for real-time accuracy
-            val currentPackage = UnifiedAccessibilityService.getCurrentPackage()
-                ?: getCurrentForegroundApp() // Fallback if UnifiedAccessibilityService not active
+            // Prioritize UsageStats (doesn't require Accessibility to be active)
+            val currentPackage = getAppFromUsageStats()
+                ?: getCurrentForegroundApp()
                 ?: "unknown"
-            
             android.util.Log.d("FloatingBubble", "📱 Current app package: $currentPackage")
             return currentPackage
-            
         } catch (e: Exception) {
             android.util.Log.w("FloatingBubble", "Could not get current app package: ${e.message}")
             "unknown"

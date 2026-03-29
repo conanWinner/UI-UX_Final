@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
@@ -7,13 +8,27 @@
 
     <!-- 
         Padding added to root to allow scale animation (zoom) 
-        without clipping. 56dp icon + 12dp*2 padding = 80dp touch target roughly 
+        without clipping. 64dp icon + 12dp*2 padding = 88dp touch target roughly 
     -->
+
+    <!-- Circular progress ring shown during 3-second long-press countdown -->
+    <ProgressBar
+        android:id="@+id/long_press_progress"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:layout_gravity="center"
+        android:max="100"
+        android:progress="0"
+        android:visibility="gone"
+        android:indeterminate="false"
+        android:progressDrawable="@drawable/circular_progress_ring" />
 
     <ImageView
         android:id="@+id/bubble_icon"
         android:layout_width="64dp"
         android:layout_height="64dp"
+        android:layout_gravity="center"
         android:padding="14dp"
         android:src="@drawable/ic_shield_modern"
         android:background="@drawable/bubble_background_gradient"

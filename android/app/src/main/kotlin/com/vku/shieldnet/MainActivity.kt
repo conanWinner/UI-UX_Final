@@ -1,16 +1,25 @@
 package com.vku.shieldnet
 
+import android.app.Activity
 import android.content.Intent
+import android.graphics.Bitmap
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
 import android.provider.Settings
-import android.view.accessibility.AccessibilityManager
 import android.content.Context
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.app.NotificationManager
 import android.app.NotificationChannel
 import android.app.ActivityManager
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -26,6 +35,14 @@ class MainActivity : FlutterActivity() {
     private var dangerousLinksMethodChannel: MethodChannel? = null
     private var linkInterceptorMethodChannel: MethodChannel? = null
     private lateinit var dangerousLinkDatabase: DangerousLinkDatabase
+
+    // OCR / MediaProjection
+    private val REQ_MEDIA_PROJECTION = 1001
+    private val ocrProcessor by lazy { OcrProcessor() }
+    private var currentBitmap: Bitmap? = null
+    private var pendingOcrResult: MethodChannel.Result? = null
+
+
 
     // Broadcast receiver for text scan events
     private val textScanReceiver = object : BroadcastReceiver() {
@@ -134,6 +151,15 @@ class MainActivity : FlutterActivity() {
         }
         android.util.Log.d("MainActivity", "✅ Text scan receiver registered")
 
+        // Register OCR scan request receiver (from FloatingBubbleService)
+        val ocrFilter = IntentFilter("com.vku.shieldnet.START_OCR_SCAN")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(ocrScanRequestReceiver, ocrFilter, Context.RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(ocrScanRequestReceiver, ocrFilter)
+        }
+        android.util.Log.d("MainActivity", "✅ OCR scan request receiver registered")
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.vku.shieldnet/app_monitor")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -167,15 +193,16 @@ class MainActivity : FlutterActivity() {
                 "hasOverlayPermission" -> {
                     result.success(Settings.canDrawOverlays(this))
                 }
-                "hasAccessibilityPermission" -> {
-                    result.success(isAccessibilityServiceEnabled())
+                "hasUsageStatsPermission" -> {
+                    result.success(isUsageStatsPermissionGranted())
                 }
                 "requestOverlayPermission" -> {
                     requestOverlayPermission()
                     result.success(null)
                 }
-                "requestAccessibilityPermission" -> {
-                    requestAccessibilityPermission()
+                "requestUsageStatsPermission" -> {
+                    val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                    startActivity(intent)
                     result.success(null)
                 }
                 "startBubble" -> {
@@ -188,55 +215,6 @@ class MainActivity : FlutterActivity() {
                 }
                 "isBubbleRunning" -> {
                     result.success(isBubbleServiceRunning())
-                }
-                "scanContentAndLinks" -> {
-                    // NEW METHOD: Scan screen for both content and links
-                    try {
-                        val linkScanManager = LinkScanManager(this)
-                        val scanResult = linkScanManager.scanContentAndLinks()
-                        android.util.Log.d("MainActivity", "✅ Combined scan completed for Flutter")
-                        result.success(scanResult)
-                    } catch (e: Exception) {
-                        android.util.Log.e("MainActivity", "❌ Error in combined scan: ${e.message}", e)
-                        result.success(mapOf(
-                            "success" to false,
-                            "error" to e.message,
-                            "urls" to emptyList<String>(),
-                            "content" to ""
-                        ))
-                    }
-                }
-                "scanScreenForUrls" -> {
-                    // NEW METHOD: Scan screen for URLs only (no API checking)
-                    try {
-                        val linkScanManager = LinkScanManager(this)
-                        val urls = linkScanManager.scanScreenForUrlsOnly()
-                        android.util.Log.d("MainActivity", "✅ Scanned ${urls.size} URLs for Flutter")
-                        result.success(urls)
-                    } catch (e: Exception) {
-                        android.util.Log.e("MainActivity", "❌ Error scanning URLs: ${e.message}", e)
-                        result.success(emptyList<String>())
-                    }
-                }
-                "performQuickScan" -> {
-                    // DEPRECATED: Keep for backward compatibility
-                    android.util.Log.w("MainActivity", "⚠️ performQuickScan is deprecated, use scanScreenForUrls instead")
-                    try {
-                        val linkScanManager = LinkScanManager(this)
-                        val urls = linkScanManager.scanScreenForUrlsOnly()
-                        
-                        // Return in old format for compatibility
-                        val scanResult = mapOf(
-                            "hasThreats" to false, // Flutter will determine this
-                            "threatCount" to 0,
-                            "scannedUrlCount" to urls.size,
-                            "urls" to urls
-                        )
-                        result.success(scanResult)
-                    } catch (e: Exception) {
-                        android.util.Log.e("MainActivity", "❌ Error in performQuickScan: ${e.message}", e)
-                        result.success(null)
-                    }
                 }
                 "showScanResult" -> {
                     // Receive scan result from Flutter, forward to FloatingBubbleService via broadcast
@@ -276,6 +254,25 @@ class MainActivity : FlutterActivity() {
 
                     result.success(null)
                 }
+                "moveToBackground" -> {
+                    // Move MainActivity to background so user returns to their original app
+                    android.util.Log.d("MainActivity", "📱 Moving MainActivity to background (no animation)...")
+                    try {
+                        moveTaskToBack(true)
+                        // Suppress exit animation to prevent home screen flash
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            overridePendingTransition(0, 0)
+                        }
+                        android.util.Log.d("MainActivity", "✅ MainActivity moved to background")
+                        result.success(true)
+                    } catch (e: Exception) {
+                        android.util.Log.e("MainActivity", "❌ Error moving to background: ${e.message}", e)
+                        result.error("MOVE_ERROR", e.message, null)
+                    }
+                }
                 "initialize" -> {
                     // Initialize bubble system
                     try {
@@ -305,11 +302,7 @@ class MainActivity : FlutterActivity() {
                     // State updates handled by FloatingBubbleService internally
                     result.success(true)
                 }
-                "isAppMonitoringAvailable" -> {
-                    result.success(isUnifiedAccessibilityServiceEnabled())
-                }
                 "getCurrentForegroundApp" -> {
-                    // This would require additional implementation
                     result.success(null)
                 }
                 "isProtectedApp" -> {
@@ -318,55 +311,28 @@ class MainActivity : FlutterActivity() {
                         .getStringSet("protectedApps", emptySet()) ?: emptySet()
                     result.success(protectedApps.contains(packageName))
                 }
-                "enableBrowserMonitoring" -> {
-                    // Browser monitoring is part of UnifiedAccessibilityService
-                    result.success(isUnifiedAccessibilityServiceEnabled())
-                }
                 "disableBrowserMonitoring" -> {
-                    // Browser monitoring is part of UnifiedAccessibilityService
                     result.success(true)
                 }
-                "isAccessibilityServiceEnabled" -> {
-                    result.success(isUnifiedAccessibilityServiceEnabled())
+                "startOcrScan" -> {
+                    try {
+                        val projectionManager =
+                            getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                        pendingOcrResult = result
+                        startActivityForResult(
+                            projectionManager.createScreenCaptureIntent(),
+                            REQ_MEDIA_PROJECTION
+                        )
+                    } catch (e: Exception) {
+                        android.util.Log.e("MainActivity", "❌ startOcrScan error: ${e.message}", e)
+                        result.error("OCR_ERROR", e.message, null)
+                    }
                 }
                 else -> result.notImplemented()
             }
         }
 
-        // Link Scanner control
-        linkScannerMethodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, linkScannerChannel)
-        android.util.Log.d("MainActivity", "✅ Link Scanner method channel created")
-
-        linkScannerMethodChannel?.setMethodCallHandler { call, result ->
-            android.util.Log.d("MainActivity", "📱 Link Scanner method call: ${call.method}")
-
-            when (call.method) {
-                "hasAccessibilityPermission" -> {
-                    result.success(isLinkScannerServiceEnabled())
-                }
-                "requestAccessibilityPermission" -> {
-                    requestAccessibilityPermission()
-                    result.success(null)
-                }
-                "enableLinkScanning" -> {
-                    enableLinkScanning()
-                    result.success(null)
-                }
-                "disableLinkScanning" -> {
-                    disableLinkScanning()
-                    result.success(null)
-                }
-                "isLinkScanningActive" -> {
-                    result.success(isLinkScannerServiceEnabled())
-                }
-                "scanUrl" -> {
-                    val url = call.argument<String>("url") ?: ""
-                    val scanResult = mockScanUrl(url)
-                    result.success(scanResult)
-                }
-                else -> result.notImplemented()
-            }
-        }
+        // --- Other Setup ---
 
         // Dangerous Links Database control
         dangerousLinksMethodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, dangerousLinksChannel)
@@ -481,59 +447,6 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        // Link Interceptor control
-        linkInterceptorMethodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, linkInterceptorChannel)
-        android.util.Log.d("MainActivity", "✅ Link Interceptor method channel created")
-
-        linkInterceptorMethodChannel?.setMethodCallHandler { call, result ->
-            android.util.Log.d("MainActivity", "📱 Link Interceptor method call: ${call.method}")
-
-            when (call.method) {
-                "isLinkInterceptorEnabled" -> {
-                    result.success(isUnifiedAccessibilityServiceEnabled())
-                }
-                "requestAccessibilityPermission" -> {
-                    requestAccessibilityPermission()
-                    result.success(null)
-                }
-                "enableLinkInterceptor" -> {
-                    enableLinkInterceptor()
-                    result.success(null)
-                }
-                "disableLinkInterceptor" -> {
-                    disableLinkInterceptor()
-                    result.success(null)
-                }
-                "testLinkInterceptor" -> {
-                    try {
-                        val testUrl = call.argument<String>("url") ?: "http://phishing-bank-site.tk"
-                        android.util.Log.d("MainActivity", "🧪 Testing LinkInterceptor with URL: $testUrl")
-                        
-                        // Kiểm tra service có chạy không
-                        val unifiedService = UnifiedAccessibilityService.getInstance()
-                        if (unifiedService != null) {
-                            android.util.Log.d("MainActivity", "✅ UnifiedAccessibilityService is running")
-                            // Service giờ chỉ log CLICKED_URL khi người dùng click/nhấn giữ vào link
-                            result.success(mapOf(
-                                "serviceRunning" to true,
-                                "message" to "Service is running. Click/long-press a link to see CLICKED_URL logs.",
-                                "testUrl" to testUrl
-                            ))
-                        } else {
-                            android.util.Log.w("MainActivity", "❌ UnifiedAccessibilityService is NOT running")
-                            result.success(mapOf(
-                                "serviceRunning" to false,
-                                "message" to "Service not running"
-                            ))
-                        }
-                    } catch (e: Exception) {
-                        android.util.Log.e("MainActivity", "❌ Error testing LinkInterceptor: ${e.message}", e)
-                        result.error("TEST_ERROR", e.message, null)
-                    }
-                }
-                else -> result.notImplemented()
-            }
-        }
     }
 
     override fun onDestroy() {
@@ -543,6 +456,68 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             // Receiver not registered
         }
+        try {
+            unregisterReceiver(ocrScanRequestReceiver)
+        } catch (e: Exception) {
+            // Receiver not registered
+        }
+        currentBitmap?.recycle()
+        currentBitmap = null
+    }
+
+    // ── OCR / MediaProjection ────────────────────────────────────────────────
+
+    /** Receives START_OCR_SCAN from FloatingBubbleService and triggers Flutter startOcrScan. */
+    private val ocrScanRequestReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == "com.vku.shieldnet.START_OCR_SCAN") {
+                android.util.Log.d("MainActivity", "📥 START_OCR_SCAN received — invoking Flutter startOcrScan")
+                runOnUiThread {
+                    bubbleMethodChannel?.invokeMethod("startOcrScan", null)
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        android.util.Log.d("MainActivity", "📱 onResume() called")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val action = intent.getStringExtra("action")
+        android.util.Log.d("MainActivity", "📱 onNewIntent() action: $action")
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == REQ_MEDIA_PROJECTION) {
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                android.util.Log.d("MainActivity", "✅ MediaProjection permission granted — delegating capture to service")
+                // Send token to FloatingBubbleService so it captures while in background
+                val captureIntent = Intent("com.vku.shieldnet.DO_SCREEN_CAPTURE")
+                captureIntent.setPackage(packageName)
+                captureIntent.putExtra("resultCode", resultCode)
+                captureIntent.putExtra("data", data)
+                sendBroadcast(captureIntent)
+            } else {
+                android.util.Log.w("MainActivity", "⚠️ MediaProjection permission denied")
+                pendingOcrResult?.error("PERMISSION_DENIED", "MediaProjection permission denied", null)
+                pendingOcrResult = null
+                sendBroadcast(Intent("com.vku.shieldnet.SCREEN_CAPTURE_DENIED").setPackage(packageName))
+            }
+        }
+    }
+
+    private fun performCapture(resultCode: Int, data: Intent) {
+        val captureIntent = Intent("com.vku.shieldnet.DO_SCREEN_CAPTURE")
+        captureIntent.setPackage(packageName)
+        captureIntent.putExtra("resultCode", resultCode)
+        captureIntent.putExtra("data", data)
+        sendBroadcast(captureIntent)
     }
 
     private fun requestOverlayPermission() {
@@ -554,57 +529,6 @@ class MainActivity : FlutterActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
                 startActivity(intent)
         }
-    }
-
-    private fun requestAccessibilityPermission() {
-        // Open Accessibility Settings for user to enable our service
-        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-        startActivity(intent)
-    }
-
-    private fun isAccessibilityServiceEnabled(): Boolean {
-        val accessibilityManager = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-        val enabledServices = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        )
-
-        // Debug logging for accessibility service detection
-        android.util.Log.d("MainActivity", "========== ACCESSIBILITY CHECK ==========")
-        android.util.Log.d("MainActivity", "Package name: $packageName")
-        android.util.Log.d("MainActivity", "Enabled services raw: '$enabledServices'")
-
-        if (enabledServices.isNullOrEmpty()) {
-            android.util.Log.d("MainActivity", "❌ No accessibility services enabled")
-            return false
-        }
-
-        // Check for our service in both possible naming formats
-        val serviceName1 = "${packageName}/.UnifiedAccessibilityService"
-        val serviceName2 = "${packageName}/${packageName}.UnifiedAccessibilityService"
-
-        android.util.Log.d("MainActivity", "Looking for format 1: '$serviceName1'")
-        android.util.Log.d("MainActivity", "Looking for format 2: '$serviceName2'")
-
-        // Split and check each service
-        val servicesList = enabledServices.split(":")
-        servicesList.forEachIndexed { index, service ->
-            android.util.Log.d("MainActivity", "Service [$index]: '$service'")
-        }
-
-        // Check if our service is in the enabled services list (support both formats)
-        val isEnabled = servicesList.any {
-            val trimmed = it.trim()
-            val matches = trimmed == serviceName1 || trimmed == serviceName2
-            if (matches) {
-                android.util.Log.d("MainActivity", "✅ MATCH FOUND: '$trimmed'")
-            }
-            matches
-        }
-
-        android.util.Log.d("MainActivity", "Final result: $isEnabled")
-        android.util.Log.d("MainActivity", "=========================================")
-        return isEnabled
     }
 
     private fun startBubbleService() {
@@ -634,110 +558,23 @@ class MainActivity : FlutterActivity() {
         return false
     }
 
-    // Link Scanner methods - sử dụng UnifiedAccessibilityService thay vì LinkScannerAccessibilityService
-    private fun isLinkScannerServiceEnabled(): Boolean {
-        val enabledServices = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        )
-
-        if (enabledServices.isNullOrEmpty()) {
-            return false
-        }
-
-        val serviceName1 = "${packageName}/.UnifiedAccessibilityService"
-        val serviceName2 = "${packageName}/${packageName}.UnifiedAccessibilityService"
-
-        return enabledServices.split(":").any {
-            val trimmed = it.trim()
-            trimmed == serviceName1 || trimmed == serviceName2
-        }
-    }
-
-    private fun enableLinkScanning() {
-        // Check if overlay permission is granted
-        if (!Settings.canDrawOverlays(this)) {
-            android.util.Log.w("MainActivity", "⚠️ Overlay permission not granted, requesting...")
-            requestOverlayPermission()
-            return
-        }
-        
-        val prefs = getSharedPreferences("link_scanner_prefs", MODE_PRIVATE)
-        prefs.edit().putBoolean("enabled", true).apply()
-        android.util.Log.d("MainActivity", "✅ Link scanning enabled")
-    }
-
-    private fun disableLinkScanning() {
-        val prefs = getSharedPreferences("link_scanner_prefs", MODE_PRIVATE)
-        prefs.edit().putBoolean("enabled", false).apply()
-        android.util.Log.d("MainActivity", "✅ Link scanning disabled")
-    }
-
-    private fun mockScanUrl(url: String): Map<String, Any> {
-        // Mock scan logic
-        val status: String
-        val threats: List<String>
-
-        when {
-            url.contains("clubvegaming.com") -> {
-                status = "dangerous"
-                threats = listOf("Phishing site", "Fake domain")
-            }
-            url.contains("promo") || url.contains("free") || url.contains("win") -> {
-                status = "warning"
-                threats = listOf("Suspicious content")
-            }
-            url.contains(".tk") || url.contains(".ml") || url.contains(".ga") -> {
-                status = "dangerous"
-                threats = listOf("High-risk domain")
-            }
-            else -> {
-                status = "safe"
-                threats = emptyList()
-            }
-        }
-
-        return mapOf(
-            "url" to url,
-            "title" to "",
-            "description" to "",
-            "status" to status,
-            "threats" to threats
-        )
-    }
-
-    // Unified Accessibility Service methods
-    private fun isUnifiedAccessibilityServiceEnabled(): Boolean {
-        val enabledServices = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        )
-
-        if (enabledServices.isNullOrEmpty()) {
-            return false
-        }
-
-        val serviceName1 = "${packageName}/.UnifiedAccessibilityService"
-        val serviceName2 = "${packageName}/${packageName}.UnifiedAccessibilityService"
-
-        return enabledServices.split(":").any {
-            val trimmed = it.trim()
-            trimmed == serviceName1 || trimmed == serviceName2
-        }
-    }
-
-    private fun enableLinkInterceptor() {
-        val prefs = getSharedPreferences("link_interceptor_prefs", MODE_PRIVATE)
-        prefs.edit().putBoolean("enabled", true).apply()
-        android.util.Log.d("MainActivity", "✅ Link interceptor enabled")
-    }
-
-    private fun disableLinkInterceptor() {
-        val prefs = getSharedPreferences("link_interceptor_prefs", MODE_PRIVATE)
-        prefs.edit().putBoolean("enabled", false).apply()
-        android.util.Log.d("MainActivity", "✅ Link interceptor disabled")
-    }
+    // ==========================================
+    // Unified Service Methods (UsageStats primarily)
+    // ==========================================
     
+    private fun isUsageStatsPermissionGranted(): Boolean {
+        return try {
+            val usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
+            val now = System.currentTimeMillis()
+            val stats = usageStatsManager.queryUsageStats(
+                android.app.usage.UsageStatsManager.INTERVAL_DAILY, now - 1000 * 60, now
+            )
+            stats != null && stats.isNotEmpty()
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     private fun parseScanResults(resultsJson: String): List<LinkScanResult> {
         val results = mutableListOf<LinkScanResult>()
         

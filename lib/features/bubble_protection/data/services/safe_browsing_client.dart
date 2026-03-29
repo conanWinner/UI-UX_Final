@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Custom API client for domain safety checking
 /// 
 /// This client connects to your custom API endpoint
-/// API endpoint: http://113.160.225.173:8001/infer/
 class DomainScanService {
   static DomainScanService? _instance;
   static DomainScanService get instance => _instance ??= DomainScanService._();

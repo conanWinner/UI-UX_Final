@@ -9,7 +9,7 @@ import '../../../app/router/app_router.dart';
 import '../../../core/services/bubble_service.dart';
 import '../../../core/services/onboarding_service.dart';
 import '../../../core/services/permission_service.dart';
-import '../../bubble_protection/presentation/screens/bubble_control_screen.dart';
+import '../../app_protection/presentation/screens/app_selection_screen.dart';
 import '../../onboarding/presentation/pages/onboarding_screen.dart';
 import '../../bubble_protection/presentation/screens/bubble_setup_intro_screen.dart';
 import 'widgets/widgets.dart';
@@ -24,13 +24,14 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _isCheckingPermissions = true;
   bool _hasOverlayPermission = false;
-  bool _hasAccessibilityPermission = false;
+  bool _hasUsageStatsPermission = false;
+  bool _isBubbleRunning = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _checkPermissions();
+    _refreshState();
     _requestNotificationPermission();
   }
 
@@ -43,18 +44,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _checkPermissions();
+      _refreshState();
     }
   }
 
-  Future<void> _checkPermissions() async {
+  Future<void> _refreshState() async {
     try {
       final overlay = await BubbleService.hasOverlayPermission();
-      final access = await BubbleService.hasAccessibilityPermission();
+      final usageStats = await BubbleService.hasUsageStatsPermission();
+      final running = await BubbleService.isBubbleRunning();
       if (mounted) {
         setState(() {
           _hasOverlayPermission = overlay;
-          _hasAccessibilityPermission = access;
+          _hasUsageStatsPermission = usageStats;
+          _isBubbleRunning = running;
           _isCheckingPermissions = false;
         });
       }
@@ -102,9 +105,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    // Sử dụng màu nền hơi xám nhẹ để các thẻ (Card) màu trắng nổi bật hơn
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA), 
+      backgroundColor: const Color(0xFFF5F7FA),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.spacing24),
@@ -113,18 +115,29 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             children: [
               // 1. Custom Header
               _buildHeader(),
-              
+
               const SizedBox(height: AppSpacing.spacing24),
 
-              // 2. Status Card (Hero Section)
-              _buildStatusCard(),
+              // 2. Dynamic Status Card (Hero Section)
+              _buildDynamicStatusCard(),
+
+              const SizedBox(height: AppSpacing.spacing16),
+
+              // 3. Bubble Toggle Card (right below status)
+              BubbleControlCard(
+                hasOverlayPermission: _hasOverlayPermission,
+                hasUsageStatsPermission: _hasUsageStatsPermission,
+                isBubbleRunning: _isBubbleRunning,
+                isLoading: _isCheckingPermissions,
+                onBubbleStateChanged: _refreshState,
+              ),
 
               const SizedBox(height: AppSpacing.spacing32),
 
-              // 3. Quick Check Section (Grid Layout)
+              // 4. Quick Check Section (Grid Layout)
               _buildSectionTitle('home.quickCheck.title'.tr()),
               const SizedBox(height: AppSpacing.spacing16),
-              
+
               Row(
                 children: [
                   Expanded(
@@ -148,188 +161,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   ),
                 ],
               ),
-              
-              
-              const SizedBox(height: AppSpacing.spacing32),
-
-              // 4. Link Scanner Section
-              _buildSectionTitle('link_scanner.title'.tr()),
-              const SizedBox(height: AppSpacing.spacing16),
-
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    // Link Scanner Settings
-                    // Material(
-                    //   color: Colors.transparent,
-                    //   child: InkWell(
-                    //     onTap: () {
-                    //       AppRouter.navigateToLinkScannerSettings(context);
-                    //     },
-                    //     borderRadius: const BorderRadius.only(
-                    //       topLeft: Radius.circular(20),
-                    //       topRight: Radius.circular(20),
-                    //     ),
-                    //     child: Padding(
-                    //       padding: const EdgeInsets.all(20),
-                    //       child: Row(
-                    //         children: [
-                    //           Container(
-                    //             padding: const EdgeInsets.all(12),
-                    //             decoration: BoxDecoration(
-                    //               color: AppColors.primary60.withValues(alpha: 0.1),
-                    //               borderRadius: BorderRadius.circular(12),
-                    //             ),
-                    //             child: Icon(
-                    //               Icons.link_rounded,
-                    //               color: AppColors.primary60,
-                    //               size: 24,
-                    //             ),
-                    //           ),
-                    //           const SizedBox(width: 16),
-                    //           Expanded(
-                    //             child: Column(
-                    //               crossAxisAlignment: CrossAxisAlignment.start,
-                    //               children: [
-                    //                 Text(
-                    //                   'link_scanner.title'.tr(),
-                    //                   style: AppTypography.bodyLarge.copyWith(
-                    //                     fontWeight: FontWeight.bold,
-                    //                     color: AppColors.neutral90,
-                    //                   ),
-                    //                 ),
-                    //                 const SizedBox(height: 4),
-                    //                 Text(
-                    //                   'Google Search Protection',
-                    //                   style: AppTypography.bodySmall.copyWith(
-                    //                     color: AppColors.neutral60,
-                    //                   ),
-                    //                 ),
-                    //               ],
-                    //             ),
-                    //           ),
-                    //           Container(
-                    //             padding: const EdgeInsets.symmetric(
-                    //               horizontal: 12,
-                    //               vertical: 6,
-                    //             ),
-                    //             decoration: BoxDecoration(
-                    //               color: AppColors.success.withValues(alpha: 0.1),
-                    //               borderRadius: BorderRadius.circular(12),
-                    //             ),
-                    //             child: Text(
-                    //               'home.status.ready'.tr(),
-                    //               style: AppTypography.labelSmall.copyWith(
-                    //                 color: AppColors.success,
-                    //                 fontWeight: FontWeight.w600,
-                    //               ),
-                    //             ),
-                    //           ),
-                    //           const SizedBox(width: 8),
-                    //           Icon(
-                    //             Icons.arrow_forward_ios,
-                    //             size: 16,
-                    //             color: AppColors.neutral40,
-                    //           ),
-                    //         ],
-                    //       ),
-                    //     ),
-                    //   ),
-                    // ),
-                    
-                    // // Divider
-                    // Container(
-                    //   height: 1,
-                    //   margin: const EdgeInsets.symmetric(horizontal: 20),
-                    //   color: AppColors.neutral20,
-                    // ),
-                    
-                    // Dangerous Links History
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          AppRouter.navigateToDangerousLinksHistory(context);
-                        },
-                        borderRadius: const BorderRadius.only(
-                          bottomLeft: Radius.circular(20),
-                          bottomRight: Radius.circular(20),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: Colors.red.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: const Icon(
-                                      Icons.history_rounded,
-                                      color: Colors.red,
-                                      size: 24,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'home.dangerousLinksHistory'.tr(),
-                                          style: AppTypography.bodyLarge.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color: AppColors.neutral90,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          'home.dangerousLinksHistoryDesc'.tr(),
-                                          style: AppTypography.bodySmall.copyWith(
-                                            color: AppColors.neutral60,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.arrow_forward_ios,
-                                    size: 16,
-                                    color: AppColors.neutral40,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
 
               const SizedBox(height: AppSpacing.spacing32),
 
-              // 5. Bubble Control Section (Full Width)
-              _buildSectionTitle('bubble.section.title'.tr()),
+              // 5. Configuration & History
+              _buildSectionTitle('app_protection.configuration'.tr()),
               const SizedBox(height: AppSpacing.spacing16),
 
-              // Bọc BubbleControlCard cũ trong Container đẹp hơn nếu widget cũ chưa đẹp
-              // Hoặc sử dụng trực tiếp nếu nó đã được style tốt.
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -342,11 +180,30 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ),
                   ],
                 ),
-                child: BubbleControlCard(
-                  hasOverlayPermission: _hasOverlayPermission,
-                  hasAccessibilityPermission: _hasAccessibilityPermission,
-                  isLoading: _isCheckingPermissions,
-                  onTap: () => _navigateToBubbleControl(context),
+                child: Column(
+                  children: [
+                    _buildSettingsListTile(
+                      icon: Icons.apps_rounded,
+                      iconColor: const Color(0xFF8B5CF6),
+                      iconBgColor: const Color(0xFF8B5CF6).withOpacity(0.1),
+                      title: 'app_protection.selectApps'.tr(),
+                      subtitle: 'app_protection.chooseApps'.tr(),
+                      onTap: () {
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => const AppSelectionScreen()));
+                      },
+                    ),
+                    Divider(height: 1, color: AppColors.neutral20, indent: 68),
+                    _buildSettingsListTile(
+                      icon: Icons.history_rounded,
+                      iconColor: const Color(0xFFEF4444),
+                      iconBgColor: const Color(0xFFEF4444).withOpacity(0.1),
+                      title: 'home.dangerousLinksHistory'.tr(),
+                      subtitle: 'home.dangerousLinksHistoryDesc'.tr(),
+                      onTap: () {
+                        AppRouter.navigateToDangerousLinksHistory(context);
+                      },
+                    ),
+                  ],
                 ),
               ),
 
@@ -398,7 +255,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               child: IconButton(
                 icon: const Icon(Icons.settings_outlined, color: AppColors.neutral90),
                 onPressed: () {
-                  // Navigate to main settings screen
                   AppRouter.navigateToSettings(context);
                 },
               ),
@@ -409,20 +265,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildStatusCard() {
-    return Container(
+  /// Dynamic Status Card: changes color/text based on bubble state.
+  Widget _buildDynamicStatusCard() {
+    final bool isProtected = _isBubbleRunning;
+
+    final List<Color> gradientColors = isProtected
+        ? [const Color(0xFF22C55E), const Color(0xFF16A34A)]
+        : [const Color(0xFFEF4444), const Color(0xFFDC2626)];
+
+    final Color shadowColor = isProtected
+        ? const Color(0xFF22C55E).withOpacity(0.3)
+        : const Color(0xFFEF4444).withOpacity(0.3);
+
+    final String title = isProtected
+        ? 'home.systemProtected'.tr()
+        : 'home.systemUnprotected'.tr();
+
+    final String subtitle = isProtected
+        ? 'home.systemProtectedSubtitle'.tr()
+        : 'home.systemUnprotectedSubtitle'.tr();
+
+    final IconData icon = isProtected
+        ? Icons.verified_user_rounded
+        : Icons.shield_outlined;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOut,
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppColors.primary70, AppColors.primary50], // Dùng màu brand
+          colors: gradientColors,
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary50.withOpacity(0.3),
+            color: shadowColor,
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -430,13 +311,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ),
       child: Row(
         children: [
-          Container(
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: Colors.white.withOpacity(0.2),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.shield_outlined, color: Colors.white, size: 32),
+            child: Icon(icon, color: Colors.white, size: 32),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -444,12 +326,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'home.systemProtected'.tr(),
+                  title,
                   style: AppTypography.h4.copyWith(color: Colors.white),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'home.subtitle'.tr(),
+                  subtitle,
                   style: AppTypography.bodyMedium.copyWith(
                     color: Colors.white.withOpacity(0.9),
                   ),
@@ -533,22 +415,66 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  void _navigateToBubbleControl(BuildContext context) async {
-    final hasOverlay = await BubbleService.hasOverlayPermission();
-    final hasAccessibility = await BubbleService.hasAccessibilityPermission();
-
-    if (!context.mounted) return;
-
-    if (hasOverlay && hasAccessibility) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const BubbleControlScreen()),
-      );
-    } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const BubbleSetupIntroScreen()),
-      );
-    }
+  Widget _buildSettingsListTile({
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBgColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: iconBgColor,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  icon,
+                  color: iconColor,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTypography.bodyLarge.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.neutral90,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.neutral60,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: AppColors.neutral40,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

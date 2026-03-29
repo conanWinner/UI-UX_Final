@@ -17,9 +17,6 @@ class BubbleController extends ChangeNotifier {
   BubbleState _currentState = BubbleState.hidden;
   BubbleConfiguration _configuration = const BubbleConfiguration();
   
-  /// Timer for tracking long press duration
-  Timer? _longPressTimer;
-  
   /// Whether the controller is initialized
   bool _isInitialized = false;
   
@@ -180,191 +177,10 @@ class BubbleController extends ChangeNotifier {
     
     debugPrint('Bubble tap detected');
     
-    // Cancel any ongoing long press
-    _cancelLongPress();
-    
     // Transition to menu expanded state
     if (_currentState.canTransitionTo(BubbleState.menuExpanded)) {
       _updateState(BubbleState.menuExpanded);
     }
-  }
-
-  /// Handle long press start
-  void handleLongPressStart() {
-    if (!_isVisible || !_currentState.isInteractive) return;
-    
-    debugPrint('Long press started');
-    
-    // Start timer for long press duration
-    _longPressTimer = Timer(_configuration.longPressDuration, () {
-      _handleLongPressComplete();
-    });
-  }
-
-  /// Handle long press end (before completion)
-  void handleLongPressEnd() {
-    debugPrint('Long press ended');
-    _cancelLongPress();
-  }
-
-  /// Handle completed long press (3 seconds)
-  void _handleLongPressComplete() {
-    if (!_isVisible || !_currentState.isInteractive) return;
-    
-    debugPrint('Long press completed - starting quick scan');
-    
-    // Transition to scanning state
-    if (_currentState.canTransitionTo(BubbleState.scanning)) {
-      _updateState(BubbleState.scanning);
-      _performQuickScan();
-    }
-  }
-
-  /// Perform quick scan operation - Flutter handles API calls
-  Future<void> _performQuickScan() async {
-    try {
-      // Update bubble appearance for scanning
-      await BubbleMethodChannel.updateBubbleState(
-        state: 'scanning',
-        color: _configuration.scanningColor.value,
-      );
-      
-      // Step 1: Get content and links from native
-      final scanResultMap = await BubbleMethodChannel.scanContentAndLinks();
-      
-      if (scanResultMap == null || scanResultMap['success'] != true) {
-        debugPrint('┌─── [QUICK SCAN] ───');
-        debugPrint('│ ❌ Không lấy được nội dung từ màn hình');
-        debugPrint('└────────────────────');
-        _resetToNormal();
-        return;
-      }
-      
-      final scannedUrls = (scanResultMap['urls'] as List?)?.cast<String>() ?? [];
-      final textWithoutLinks = scanResultMap['textWithoutLinks'] as String? ?? '';
-      
-      debugPrint('');
-      debugPrint('╔══════════════════════════════════════════');
-      debugPrint('║ [QUICK SCAN] Bắt đầu quét');
-      debugPrint('║ URLs tìm thấy : ${scannedUrls.length}');
-      for (final url in scannedUrls) {
-        debugPrint('║   🔗 $url');
-      }
-      debugPrint('║ Text length    : ${textWithoutLinks.trim().length} ký tự');
-      if (textWithoutLinks.trim().length >= 10) {
-        final preview = textWithoutLinks.trim().length > 100
-            ? '${textWithoutLinks.trim().substring(0, 100)}...'
-            : textWithoutLinks.trim();
-        debugPrint('║   📝 "$preview"');
-      }
-      debugPrint('╚══════════════════════════════════════════');
-      
-      if (scannedUrls.isEmpty && textWithoutLinks.trim().length < 10) {
-        debugPrint('│ ⚠️ Không đủ nội dung để quét');
-        _resetToNormal();
-        return;
-      }
-
-      // Step 2: Check URLs and Text concurrently
-      final analyzer = SecurityAnalyzer.instance;
-      final textScanner = TextScanService.create();
-      
-      final urlResults = <ThreatInfo>[];
-      TextScanResult? textResult;
-      
-      final List<Future<void>> tasks = [];
-
-      // 2a. Task for URLs
-      if (scannedUrls.isNotEmpty) {
-        tasks.add(() async {
-          for (final url in scannedUrls) {
-            try {
-              debugPrint('');
-              debugPrint('┌─── [URL API] REQUEST ───');
-              debugPrint('│ URL: $url');
-              
-              final result = await analyzer.checkUrlSafety(url);
-              urlResults.add(result);
-              
-              debugPrint('│ ✅ RESPONSE:');
-              debugPrint('│   Level      : ${result.level.name}');
-              debugPrint('│   Source     : ${result.source.name}');
-              debugPrint('│   Confidence : ${result.confidence}');
-              debugPrint('│   Description: ${result.description}');
-              debugPrint('└──────────────────────────');
-            } catch (e) {
-              debugPrint('│ ❌ ERROR: $e');
-              debugPrint('└──────────────────────────');
-            }
-          }
-        }());
-      }
-
-      // 2b. Task for Text
-      if (textWithoutLinks.trim().length >= 10) {
-        tasks.add(() async {
-          try {
-            // TextScanService đã có logging riêng cho request/response
-            textResult = await textScanner.scanText(textWithoutLinks);
-          } catch (e) {
-            debugPrint('┌─── [TEXT API] ERROR ───');
-            debugPrint('│ $e');
-            debugPrint('└───────────────────────');
-          }
-        }());
-      }
-
-      // Wait for all checks to complete
-      await Future.wait(tasks);
-      
-      // Step 3: Summarize results
-      final dangerousUrls = urlResults.where((r) => r.isDangerous).toList();
-      final warningUrls = urlResults.where((r) => r.isWarning).toList();
-      final safeUrls = urlResults.where((r) => r.isSafe).toList();
-      
-      final hasDangerousUrl = dangerousUrls.isNotEmpty;
-      final hasWarningUrl = warningUrls.isNotEmpty;
-      final hasDangerousText = textResult != null && !textResult!.isSafe;
-
-      debugPrint('');
-      debugPrint('╔══════════════════════════════════════════');
-      debugPrint('║ [QUICK SCAN] KẾT QUẢ TỔNG HỢP');
-      debugPrint('║──────────────────────────────────────────');
-      if (urlResults.isNotEmpty) {
-        debugPrint('║ 🔗 URL: ${safeUrls.length} safe, ${warningUrls.length} warning, ${dangerousUrls.length} dangerous');
-      } else {
-        debugPrint('║ 🔗 URL: không có');
-      }
-      if (textResult != null) {
-        debugPrint('║ 📝 TEXT: ${textResult!.isSafe ? "✅ An toàn" : "🚨 ${textResult!.label}"}');
-      } else {
-        debugPrint('║ 📝 TEXT: không quét (quá ngắn hoặc không có)');
-      }
-      debugPrint('║──────────────────────────────────────────');
-      debugPrint('║ ➡️  VERDICT: ${(hasDangerousUrl || hasWarningUrl || hasDangerousText) ? "⚠️ CÓ MỐI ĐE DỌA" : "✅ AN TOÀN"}');
-      debugPrint('╚══════════════════════════════════════════');
-
-      // Show warning if any threats found
-      if (hasDangerousUrl || hasWarningUrl || hasDangerousText) {
-        await showWarning();
-        // Popup được hiển thị bởi ScanResultPopup native (WindowManager overlay)
-        // không show Flutter dialog ở đây vì app có thể đang ở background
-      }
-      
-      _resetToNormal();
-      
-    } catch (e) {
-      debugPrint('❌ [QUICK SCAN] Exception: $e');
-      _resetToNormal();
-    }
-  }
-
-  void _resetToNormal() {
-    _updateState(BubbleState.normal);
-    BubbleMethodChannel.updateBubbleState(
-      state: 'normal',
-      color: _configuration.normalColor.value,
-    ).catchError((e) => debugPrint('Failed to reset bubble state: $e'));
   }
 
   /// Show warning state
@@ -428,15 +244,8 @@ class BubbleController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Cancel ongoing long press timer
-  void _cancelLongPress() {
-    _longPressTimer?.cancel();
-    _longPressTimer = null;
-  }
-
   @override
   void dispose() {
-    _cancelLongPress();
     super.dispose();
   }
 }

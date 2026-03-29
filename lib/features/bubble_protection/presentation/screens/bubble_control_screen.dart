@@ -3,12 +3,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme/color_schemes.dart';
 import '../../../../app/theme/spacing.dart';
-import '../../../../app/theme/shadows.dart'; // Giả định có file này
 import '../../../../app/theme/typography.dart';
 import '../../../../core/services/bubble_service.dart';
 import '../../../../core/widgets/buttons/primary_button.dart';
 import '../../../app_protection/presentation/screens/app_selection_screen.dart';
-import '../widgets/accessibility_disclosure_dialog.dart';
 
 class BubbleControlScreen extends StatefulWidget {
   const BubbleControlScreen({super.key});
@@ -24,6 +22,7 @@ class _BubbleControlScreenState extends State<BubbleControlScreen>
   bool _isCheckingPermissions = true;
   bool _hasOverlayPermission = false;
   bool _hasAccessibilityPermission = false;
+  bool _hasUsageStatsPermission = false;
   bool _isRequestingPermission = false;
 
   @override
@@ -58,19 +57,28 @@ class _BubbleControlScreenState extends State<BubbleControlScreen>
   }
 
   Future<void> _checkPermissions() async {
-    setState(() => _isCheckingPermissions = true);
     try {
-      final overlay = await BubbleService.hasOverlayPermission();
-      final access = await BubbleService.hasAccessibilityPermission();
+      final overlay    = await BubbleService.hasOverlayPermission();
+      final usageStats = await BubbleService.hasUsageStatsPermission();
       if (mounted) {
         setState(() {
-          _hasOverlayPermission = overlay;
-          _hasAccessibilityPermission = access;
-          _isCheckingPermissions = false;
+          _hasOverlayPermission    = overlay;
+          _hasAccessibilityPermission = true; // Accessibility removed, always true
+          _hasUsageStatsPermission = usageStats;
+          _isCheckingPermissions   = false;
         });
       }
     } catch (e) {
       if (mounted) setState(() => _isCheckingPermissions = false);
+    }
+  }
+
+  Future<void> _requestUsageStatsPermission() async {
+    setState(() => _isRequestingPermission = true);
+    try {
+      await BubbleService.requestUsageStatsPermission();
+    } catch (e) {
+      if (mounted) setState(() => _isRequestingPermission = false);
     }
   }
 
@@ -92,17 +100,7 @@ class _BubbleControlScreenState extends State<BubbleControlScreen>
   }
 
   Future<void> _requestAccessibilityPermission() async {
-    // Show Google Play required Prominent Disclosure BEFORE opening settings
-    final allowed = await AccessibilityDisclosureDialog.show(context);
-    if (!allowed || !mounted) return;
-
-    setState(() => _isRequestingPermission = true);
-    try {
-      await BubbleService.requestAccessibilityPermission();
-      // didChangeAppLifecycleState(resumed) sẽ tự check permission khi user quay lại
-    } catch (e) {
-      if (mounted) setState(() => _isRequestingPermission = false);
-    }
+    // Accessibility service removed — no-op
   }
 
   Future<void> _syncProtectedApps() async {
@@ -160,7 +158,7 @@ class _BubbleControlScreenState extends State<BubbleControlScreen>
 
   @override
   Widget build(BuildContext context) {
-    final bool missingPermissions = !_hasOverlayPermission || !_hasAccessibilityPermission;
+    final bool missingPermissions = !_hasOverlayPermission || !_hasAccessibilityPermission || !_hasUsageStatsPermission;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA), // Nền xám nhạt hiện đại
@@ -224,6 +222,12 @@ class _BubbleControlScreenState extends State<BubbleControlScreen>
                         title: 'permissions.accessibility.title'.tr(),
                         isGranted: _hasAccessibilityPermission,
                         onTap: _requestAccessibilityPermission,
+                      ),
+                      const Divider(height: 24),
+                      _buildPermissionItem(
+                        title: 'bubble.setup.permission.usageStats.title'.tr(),
+                        isGranted: _hasUsageStatsPermission,
+                        onTap: _requestUsageStatsPermission,
                       ),
                     ],
                   ),
@@ -372,7 +376,7 @@ class _BubbleControlScreenState extends State<BubbleControlScreen>
                   ? 'bubble.control.button.stop'.tr().toUpperCase() 
                   : 'bubble.control.button.start'.tr().toUpperCase(),
               // Logic cũ: disable nếu loading hoặc (đang tắt && thiếu quyền)
-              onPressed: _isLoading || (!_isBubbleActive && (!_hasOverlayPermission || !_hasAccessibilityPermission)) 
+              onPressed: _isLoading || (!_isBubbleActive && (!_hasOverlayPermission || !_hasAccessibilityPermission || !_hasUsageStatsPermission)) 
                   ? null 
                   : _toggleBubble,
               isLoading: _isLoading,

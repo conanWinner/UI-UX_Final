@@ -5,7 +5,6 @@ import '../../../../core/services/bubble_service.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../core/widgets/buttons/app_text_button.dart';
 import '../../../app_protection/presentation/screens/app_selection_screen.dart';
-import '../widgets/accessibility_disclosure_dialog.dart';
 import 'bubble_control_screen.dart';
 
 class BubbleSetupPermissionScreen extends StatefulWidget {
@@ -19,7 +18,7 @@ class BubbleSetupPermissionScreen extends StatefulWidget {
 class _BubbleSetupPermissionScreenState
     extends State<BubbleSetupPermissionScreen> with WidgetsBindingObserver {
   bool _hasOverlayPermission = false;
-  bool _hasAccessibilityPermission = false;
+  bool _hasUsageStatsPermission = false;
   bool _isRequestingPermission = false;
 
   @override
@@ -46,30 +45,22 @@ class _BubbleSetupPermissionScreenState
 
   Future<void> _checkPermissions() async {
     try {
-      final overlay = await BubbleService.hasOverlayPermission();
-      final access = await BubbleService.hasAccessibilityPermission();
-      
-      final wasComplete = _hasOverlayPermission && _hasAccessibilityPermission;
-      final nowComplete = overlay && access;
-      
+      final overlay     = await BubbleService.hasOverlayPermission();
+      final usageStats  = await BubbleService.hasUsageStatsPermission();
+
+      final wasComplete = _hasOverlayPermission && _hasUsageStatsPermission;
+      final nowComplete = overlay && usageStats;
+
       setState(() {
-        _hasOverlayPermission = overlay;
-        _hasAccessibilityPermission = access;
+        _hasOverlayPermission    = overlay;
+        _hasUsageStatsPermission = usageStats;
       });
-      
-      // Auto-navigate when permissions become complete
+
       if (nowComplete && !wasComplete) {
-        // Small delay to let user see the success state
         await Future.delayed(const Duration(milliseconds: 500));
-        if (mounted) {
-          // User now has both permissions; open app selection and
-          // continue the setup flow after Done
-          _navigateToAppSelection(fromPermissionComplete: true);
-        }
+        if (mounted) _navigateToAppSelection(fromPermissionComplete: true);
       }
-    } catch (e) {
-      // Error checking permissions
-    }
+    } catch (_) {}
   }
 
   Future<void> _requestOverlayPermission() async {
@@ -79,24 +70,19 @@ class _BubbleSetupPermissionScreenState
       await Future.delayed(const Duration(milliseconds: 600));
       final overlay = await BubbleService.hasOverlayPermission();
       setState(() {
-        _hasOverlayPermission = overlay;
-        _isRequestingPermission = false;
+        _hasOverlayPermission    = overlay;
+        _isRequestingPermission  = false;
       });
-    } catch (e) {
+    } catch (_) {
       setState(() => _isRequestingPermission = false);
     }
   }
 
-  Future<void> _requestAccessibilityPermission() async {
-    // Show Google Play required Prominent Disclosure BEFORE opening settings
-    final allowed = await AccessibilityDisclosureDialog.show(context);
-    if (!allowed || !mounted) return;
-
+  Future<void> _requestUsageStatsPermission() async {
     setState(() => _isRequestingPermission = true);
     try {
-      await BubbleService.requestAccessibilityPermission();
-      // didChangeAppLifecycleState(resumed) sẽ tự check permission khi user quay lại
-    } catch (e) {
+      await BubbleService.requestUsageStatsPermission();
+    } catch (_) {
       if (mounted) setState(() => _isRequestingPermission = false);
     }
   }
@@ -104,23 +90,13 @@ class _BubbleSetupPermissionScreenState
   void _navigateToAppSelection({bool fromPermissionComplete = false}) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AppSelectionScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AppSelectionScreen()),
     ).then((result) {
-      // If the user pressed Done (result == true) we handle according to
-      // where they came from. When called after permission completion we
-      // want to continue the flow to BubbleControl; if the user manually
-      // opened the selector we instead stay on that screen.
       if (result == true) {
         if (fromPermissionComplete) {
           _navigateToBubbleControl();
-        } else {
-          // User confirmed selection but we don't auto-navigate here
-          return;
         }
       } else {
-        // User cancelled/back pressed -> continue to bubble control
         _navigateToBubbleControl();
       }
     });
@@ -129,17 +105,14 @@ class _BubbleSetupPermissionScreenState
   void _navigateToBubbleControl() {
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(
-        builder: (_) => const BubbleControlScreen(),
-      ),
-      (route) => route.isFirst, // Keep only the first route (home)
+      MaterialPageRoute(builder: (_) => const BubbleControlScreen()),
+      (route) => route.isFirst,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final allPermissionsGranted =
-        _hasOverlayPermission && _hasAccessibilityPermission;
+    final allGranted = _hasOverlayPermission && _hasUsageStatsPermission;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -157,11 +130,11 @@ class _BubbleSetupPermissionScreenState
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.spacing24),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.spacing24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Header with icon, title, and subtitle
                     OnboardingStyleHeader(
                       icon: Icons.verified_user_outlined,
                       title: 'bubble.setup.permission.title'.tr(),
@@ -173,34 +146,67 @@ class _BubbleSetupPermissionScreenState
                     PermissionStepCard(
                       stepNumber: 1,
                       title: 'bubble.setup.permission.overlay.title'.tr(),
-                      description: 'bubble.setup.permission.overlay.description'.tr(),
+                      description:
+                          'bubble.setup.permission.overlay.description'.tr(),
                       isGranted: _hasOverlayPermission,
                       onRequest: _requestOverlayPermission,
-                      buttonText: 'bubble.setup.permission.grantButton'.tr(),
+                      buttonText:
+                          'bubble.setup.permission.grantButton'.tr(),
                       isLoading: _isRequestingPermission,
                     ),
                     const SizedBox(height: AppSpacing.spacing12),
 
-                    // Step 2: Accessibility Permission
+                    // Step 2: Usage Stats Permission
                     PermissionStepCard(
                       stepNumber: 2,
-                      title: 'bubble.setup.permission.accessibility.title'.tr(),
-                      description: 'bubble.setup.permission.accessibility.description'.tr(),
-                      isGranted: _hasAccessibilityPermission,
-                      onRequest: _requestAccessibilityPermission,
-                      buttonText: 'bubble.setup.permission.grantButton'.tr(),
+                      title:
+                          'bubble.setup.permission.usageStats.title'.tr(),
+                      description:
+                          'bubble.setup.permission.usageStats.description'
+                              .tr(),
+                      isGranted: _hasUsageStatsPermission,
+                      onRequest: _requestUsageStatsPermission,
+                      buttonText:
+                          'bubble.setup.permission.grantButton'.tr(),
                       enabled: _hasOverlayPermission,
                       isLoading: _isRequestingPermission,
                     ),
-                    
+
+                    const SizedBox(height: AppSpacing.spacing12),
+
+                    // Info card: Screen Capture
+                    Card(
+                      color: Colors.blue.shade50,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.info_outline,
+                                color: Colors.blue, size: 20),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Khi nhấn giữ bubble lần đầu, ứng dụng sẽ yêu cầu quyền chụp màn hình (Screen Capture) để quét nội dung bằng OCR.',
+                                style: TextStyle(
+                                    color: Colors.blue.shade800,
+                                    fontSize: 13),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
                     const SizedBox(height: AppSpacing.spacing24),
                   ],
                 ),
               ),
             ),
 
-            // Skip button
-            if (!allPermissionsGranted)
+            if (!allGranted)
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.spacing24),
                 child: AppTextButton(
