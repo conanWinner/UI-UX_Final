@@ -5,46 +5,16 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../../../app/theme/color_schemes.dart';
 import '../../../../core/services/bubble_service.dart';
 
-// Mock classes to replace device_apps package
-class Application {
+class _AppInfo {
   final String appName;
   final String packageName;
-  
-  Application({required this.appName, required this.packageName});
+  final Uint8List? icon;
+
+  _AppInfo({required this.appName, required this.packageName, this.icon});
 }
 
-class ApplicationWithIcon extends Application {
-  final Uint8List icon;
-  
-  ApplicationWithIcon({
-    required super.appName,
-    required super.packageName,
-    required this.icon,
-  });
-}
-
-class DeviceApps {
-  static Future<List<Application>> getInstalledApplications({
-    bool includeAppIcons = false,
-    bool includeSystemApps = false,
-    bool onlyAppsWithLaunchIntent = false,
-  }) async {
-    // Mock data for demonstration
-    
-    return [
-      Application(appName: 'Google', packageName: 'com.google.android.googlequicksearchbox'),
-      Application(appName: 'Chrome', packageName: 'com.android.chrome'),
-      Application(appName: 'Message', packageName: 'com.android.mms'),
-      Application(appName: 'Zalo', packageName: 'com.zing.zalo'),
-      Application(appName: 'WhatsApp', packageName: 'com.whatsapp'),
-      Application(appName: 'Facebook', packageName: 'com.facebook.katana'),
-      Application(appName: 'Instagram', packageName: 'com.instagram.android'),
-      Application(appName: 'Telegram', packageName: 'org.telegram.messenger'),
-    ];
-  }
-}
-
-/// Screen for selecting apps to protect with popup monitoring
+/// Screen for selecting apps to protect with bubble monitoring.
+/// App list is fetched from Android native via method channel — no extra permissions needed.
 class AppSelectionScreen extends StatefulWidget {
   const AppSelectionScreen({super.key});
 
@@ -53,10 +23,13 @@ class AppSelectionScreen extends StatefulWidget {
 }
 
 class _AppSelectionScreenState extends State<AppSelectionScreen> {
-  List<Application> _apps = [];
-  List<Application> _filtered = [];
+  static const _channel = MethodChannel('com.vku.shieldnet/app_monitor');
+
+  List<_AppInfo> _apps = [];
+  List<_AppInfo> _filtered = [];
   Set<String> _selectedPackages = {};
   bool _loading = true;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -73,11 +46,16 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
         await BubbleService.setProtectedApps(_selectedPackages.toList());
       }
 
-      final apps = await DeviceApps.getInstalledApplications(
-        includeAppIcons: true,
-        includeSystemApps: true,
-        onlyAppsWithLaunchIntent: true,
-      );
+      // Fetch real installed apps from Android native (no permission required)
+      final raw = await _channel.invokeMethod<List>('getInstalledApps');
+      final apps = (raw ?? []).map((item) {
+        final m = Map<String, dynamic>.from(item as Map);
+        return _AppInfo(
+          appName: m['appName'] as String,
+          packageName: m['packageName'] as String,
+          icon: m['icon'] != null ? Uint8List.fromList(List<int>.from(m['icon'] as List)) : null,
+        );
+      }).toList();
 
       if (mounted) {
         setState(() {
@@ -87,22 +65,22 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
         });
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+      debugPrint('Error loading apps: $e');
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   void _onSearch(String text) {
     final q = text.toLowerCase();
     setState(() {
-      _filtered = _apps
-          .where(
-            (app) =>
-                app.appName.toLowerCase().contains(q) ||
-                app.packageName.toLowerCase().contains(q),
-          )
-          .toList();
+      _searchQuery = q;
+      _filtered = q.isEmpty
+          ? _apps
+          : _apps
+              .where((app) =>
+                  app.appName.toLowerCase().contains(q) ||
+                  app.packageName.toLowerCase().contains(q))
+              .toList();
     });
   }
 
@@ -115,9 +93,7 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
         _selectedPackages.remove(package);
       }
     });
-    // Save to Flutter SharedPreferences (for UI state)
     await prefs.setStringList('protectedApps', _selectedPackages.toList());
-    // Sync to Android native SharedPreferences (for FloatingBubbleService)
     await BubbleService.setProtectedApps(_selectedPackages.toList());
   }
 
@@ -151,14 +127,9 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
         ),
       ),
       body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(
-                color: AppColors.primary,
-              ),
-            )
+          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
           : Column(
               children: [
-                // Header info
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
                   child: Column(
@@ -166,19 +137,12 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
                     children: [
                       Text(
                         'onboarding.appSelection.subtitle'.tr(),
-                        style: TextStyle(
-                          fontSize: 15,
-                          color: Colors.grey[600],
-                          height: 1.5,
-                        ),
+                        style: TextStyle(fontSize: 15, color: Colors.grey[600], height: 1.5),
                       ),
                       if (_selectedPackages.isNotEmpty) ...[
                         const SizedBox(height: 12),
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
                             color: AppColors.primary10,
                             borderRadius: BorderRadius.circular(8),
@@ -186,17 +150,12 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.shield,
-                                color: AppColors.primary,
-                                size: 18,
-                              ),
+                              const Icon(Icons.shield, color: AppColors.primary, size: 18),
                               const SizedBox(width: 8),
                               Text(
-                                'onboarding.appSelection.protectingCount'
-                                    .tr(namedArgs: {
-                                  'count': '${_selectedPackages.length}'
-                                }),
+                                'onboarding.appSelection.protectingCount'.tr(
+                                  namedArgs: {'count': '${_selectedPackages.length}'},
+                                ),
                                 style: const TextStyle(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.w600,
@@ -210,28 +169,17 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
                     ],
                   ),
                 ),
-
-                // Search bar
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: TextField(
                     onChanged: _onSearch,
                     decoration: InputDecoration(
                       hintText: 'onboarding.appSelection.searchPlaceholder'.tr(),
-                      hintStyle: TextStyle(
-                        color: Colors.grey[400],
-                        fontSize: 15,
-                      ),
-                      prefixIcon: Icon(
-                        Icons.search,
-                        color: Colors.grey[400],
-                      ),
+                      hintStyle: TextStyle(color: Colors.grey[400], fontSize: 15),
+                      prefixIcon: Icon(Icons.search, color: Colors.grey[400]),
                       filled: true,
                       fillColor: AppColors.default20,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -242,36 +190,23 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: AppColors.primary,
-                          width: 2,
-                        ),
+                        borderSide: const BorderSide(color: AppColors.primary, width: 2),
                       ),
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 16),
-
-                // Apps list
                 Expanded(
                   child: _filtered.isEmpty
                       ? Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                Icons.search_off,
-                                size: 64,
-                                color: Colors.grey[300],
-                              ),
+                              Icon(Icons.search_off, size: 64, color: Colors.grey[300]),
                               const SizedBox(height: 16),
                               Text(
                                 'onboarding.appSelection.noAppsFound'.tr(),
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.grey[500],
-                                ),
+                                style: TextStyle(fontSize: 16, color: Colors.grey[500]),
                               ),
                             ],
                           ),
@@ -279,14 +214,10 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
                       : ListView.separated(
                           padding: const EdgeInsets.symmetric(horizontal: 24),
                           itemCount: _filtered.length,
-                          separatorBuilder: (context, index) =>
-                              const SizedBox(height: 8),
+                          separatorBuilder: (_, __) => const SizedBox(height: 8),
                           itemBuilder: (context, i) {
                             final app = _filtered[i];
-                            final selected = _selectedPackages.contains(
-                              app.packageName,
-                            );
-
+                            final selected = _selectedPackages.contains(app.packageName);
                             return _buildAppCard(app, selected);
                           },
                         ),
@@ -296,7 +227,7 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
     );
   }
 
-  Widget _buildAppCard(Application app, bool selected) {
+  Widget _buildAppCard(_AppInfo app, bool selected) {
     return GestureDetector(
       onTap: () => _toggleApp(app.packageName, !selected),
       child: Container(
@@ -311,7 +242,6 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
         ),
         child: Row(
           children: [
-            // App icon
             Container(
               width: 48,
               height: 48,
@@ -321,22 +251,12 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: app is ApplicationWithIcon
-                    ? Image.memory(
-                        app.icon,
-                        width: 48,
-                        height: 48,
-                        fit: BoxFit.cover,
-                      )
-                    : Icon(
-                        Icons.apps,
-                        size: 28,
-                        color: Colors.grey[400],
-                      ),
+                child: app.icon != null
+                    ? Image.memory(app.icon!, width: 48, height: 48, fit: BoxFit.cover)
+                    : Icon(Icons.apps, size: 28, color: Colors.grey[400]),
               ),
             ),
             const SizedBox(width: 12),
-            // App info
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,10 +274,7 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
                   const SizedBox(height: 2),
                   Text(
                     app.packageName,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey[500],
-                    ),
+                    style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -365,7 +282,6 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            // Checkbox
             Container(
               width: 24,
               height: 24,
@@ -378,11 +294,7 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
                 ),
               ),
               child: selected
-                  ? const Icon(
-                      Icons.check,
-                      size: 16,
-                      color: Colors.white,
-                    )
+                  ? const Icon(Icons.check, size: 16, color: Colors.white)
                   : null,
             ),
           ],

@@ -178,6 +178,48 @@ class MainActivity : FlutterActivity() {
                         android.util.Log.d("MainActivity", "📤 Broadcast sent: PROTECTED_APPS_UPDATED")
                         result.success(null)
                     }
+                    "getInstalledApps" -> {
+                        // No special permission needed — PackageManager is public API
+                        Thread {
+                            try {
+                                val pm = packageManager
+                                val launchIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                                val activities = pm.queryIntentActivities(launchIntent, 0)
+
+                                val apps = activities
+                                    .filter { it.activityInfo.packageName != packageName } // exclude ShieldNet itself
+                                    .map { info ->
+                                        val appInfo = info.activityInfo.applicationInfo
+                                        val icon = try {
+                                            val drawable = pm.getApplicationIcon(appInfo.packageName)
+                                            val bmp = android.graphics.Bitmap.createBitmap(
+                                                drawable.intrinsicWidth.coerceAtLeast(1),
+                                                drawable.intrinsicHeight.coerceAtLeast(1),
+                                                android.graphics.Bitmap.Config.ARGB_8888
+                                            )
+                                            val canvas = android.graphics.Canvas(bmp)
+                                            drawable.setBounds(0, 0, canvas.width, canvas.height)
+                                            drawable.draw(canvas)
+                                            val stream = java.io.ByteArrayOutputStream()
+                                            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)
+                                            bmp.recycle()
+                                            stream.toByteArray()
+                                        } catch (e: Exception) { null }
+
+                                        mapOf(
+                                            "appName" to (pm.getApplicationLabel(appInfo).toString()),
+                                            "packageName" to appInfo.packageName,
+                                            "icon" to icon
+                                        )
+                                    }
+                                    .sortedBy { it["appName"] as String }
+
+                                runOnUiThread { result.success(apps) }
+                            } catch (e: Exception) {
+                                runOnUiThread { result.error("ERROR", e.message, null) }
+                            }
+                        }.start()
+                    }
                     else -> result.notImplemented()
                 }
             }
