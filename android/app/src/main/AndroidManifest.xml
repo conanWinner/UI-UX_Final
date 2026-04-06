@@ -68,7 +68,8 @@
             android:theme="@style/TransparentTheme"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:noHistory="true" />
+            android:noHistory="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

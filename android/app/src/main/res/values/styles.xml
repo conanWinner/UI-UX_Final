@@ -259,12 +259,13 @@
         <item name="android:layout_marginBottom">20dp</item>
     </style>
     
-    <!-- Transparent theme for ScanResultActivity -->
-    <style name="TransparentTheme" parent="@android:style/Theme.Translucent.NoTitleBar">
+    <!-- Transparent theme for MediaProjectionRequestActivity (AppCompatActivity) -->
+    <style name="TransparentTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowAnimationStyle">@android:style/Animation</item>
+        <item name="android:windowIsFloating">true</item>
     </style>
     
     <!-- Dark theme for OCR Scan Activity - instant dark background -->

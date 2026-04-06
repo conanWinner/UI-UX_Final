@@ -76,8 +76,12 @@ class ScreenCaptureService : Service() {
         Log.d(TAG, "━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
         
         val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
-        @Suppress("DEPRECATION")
-        val data = intent?.getParcelableExtra<Intent>(EXTRA_DATA)
+        val data: Intent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent?.getParcelableExtra(EXTRA_DATA, Intent::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent?.getParcelableExtra(EXTRA_DATA)
+        }
 
         Log.d(TAG, "   resultCode: $resultCode")
         Log.d(TAG, "   data: $data")
@@ -89,6 +93,25 @@ class ScreenCaptureService : Service() {
             return START_NOT_STICKY
         }
 
+        // Android 14+ REQUIRES getMediaProjection() to be called on the MAIN THREAD
+        // inside onStartCommand(), before any background thread work.
+        // Calling it later (e.g. inside a HandlerThread) causes a SecurityException on API 34+.
+        val projectionManager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        val projection: MediaProjection? = try {
+            projectionManager.getMediaProjection(resultCode, data)
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ getMediaProjection() failed: ${e.message}", e)
+            null
+        }
+
+        if (projection == null) {
+            Log.e(TAG, "❌ MediaProjection is null")
+            broadcastScanCancelled("MediaProjection is null")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        Log.d(TAG, "Step 5: ✅ MediaProjection obtained on main thread (Android 14+ compatible)")
         Log.d(TAG, "Step 5: Starting capture worker thread...")
         val thread = HandlerThread("CaptureWorker").also { it.start() }
         Handler(thread.looper).post {
@@ -99,7 +122,7 @@ class ScreenCaptureService : Service() {
                 Log.d(TAG, "Step 5: Waiting 800ms for target app to render...")
                 Thread.sleep(800)
                 Log.d(TAG, "Step 5: Calling capture()...")
-                val bytes = capture(resultCode, data)
+                val bytes = capture(projection)
                 
                 // === Show scan animation overlay AFTER capture completes ===
                 if (bytes != null) {
@@ -223,11 +246,7 @@ class ScreenCaptureService : Service() {
         sendBroadcast(Intent("com.vku.shieldnet.SCAN_CANCELLED").setPackage(packageName))
     }
 
-    private fun capture(resultCode: Int, data: Intent): ByteArray? {
-        val projectionManager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        val projection: MediaProjection = projectionManager.getMediaProjection(resultCode, data)
-            ?: return null
-
+    private fun capture(projection: MediaProjection): ByteArray? {
         val metrics = resources.displayMetrics
         val w = metrics.widthPixels
         val h = metrics.heightPixels
@@ -235,6 +254,14 @@ class ScreenCaptureService : Service() {
 
         val handlerThread = HandlerThread("ImageReaderThread").also { it.start() }
         val handler = Handler(handlerThread.looper)
+
+        // Register callback before createVirtualDisplay() — mandatory on Android 14+,
+        // harmless on older versions (API exists since Android 5 / API 21).
+        projection.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() {
+                Log.d(TAG, "MediaProjection stopped")
+            }
+        }, handler)
 
         val imageReader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
         val latch = CountDownLatch(1)
