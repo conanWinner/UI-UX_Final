@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../app/theme/color_schemes.dart';
+import '../../../../app/theme/typography.dart';
+import '../../../ui_hub/ui_theme.dart';
 import '../../mock/dashboard_mock.dart';
 import 'evaluation_list_screen.dart';
 
@@ -11,14 +14,17 @@ class DashboardScreen extends StatelessWidget {
     final quota = DashboardMock.quota;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E1A),
+      backgroundColor: UiTheme.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0E1A),
+        backgroundColor: UiTheme.bgCard,
         elevation: 0,
-        title: const Text('Dashboard', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        surfaceTintColor: Colors.transparent,
+        title: Text('Dashboard', style: AppTypography.h3.copyWith(color: UiTheme.textPrimary)),
         actions: [
-          IconButton(icon: const Icon(Icons.notifications_outlined, color: Colors.white), onPressed: () {}),
+          IconButton(icon: Icon(Icons.notifications_outlined, color: UiTheme.textSecondary), onPressed: () {}),
         ],
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: UiTheme.border)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -27,65 +33,59 @@ class DashboardScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFF1A2340),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFF2A3550)),
+              color: UiTheme.bgCard, borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: UiTheme.border),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.calendar_today, color: Color(0xFF8892A4), size: 16),
+              Icon(Icons.calendar_today, color: UiTheme.textSecondary, size: 16),
               const SizedBox(width: 8),
               Text('${stats['period_days']} ngày gần nhất',
-                style: const TextStyle(color: Color(0xFF8892A4), fontSize: 13)),
-              const Icon(Icons.arrow_drop_down, color: Color(0xFF8892A4)),
+                style: AppTypography.bodySmall.copyWith(color: UiTheme.textSecondary)),
+              Icon(Icons.arrow_drop_down, color: UiTheme.textSecondary),
             ]),
           ),
           const SizedBox(height: 20),
 
-          // Stats cards
+          // Stats grid
           Row(children: [
             Expanded(child: _statCard('Tổng quét', '${stats['total_evaluated']}',
-              Icons.search, const Color(0xFF00E5FF))),
+              Icons.search_rounded, UiTheme.primary)),
             const SizedBox(width: 12),
             Expanded(child: _statCard('Vi phạm', '${stats['total_violations']}',
-              Icons.warning_amber, Colors.red)),
+              Icons.warning_amber_rounded, UiTheme.danger)),
           ]),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(child: _statCard('Tỷ lệ vi phạm', '${stats['violation_ratio']}',
-              Icons.pie_chart, Colors.orange)),
+              Icons.pie_chart_rounded, AppColors.attention)),
             const SizedBox(width: 12),
-            Expanded(child: _statCard('An toàn', '${(stats['total_evaluated'] as int) - (stats['total_violations'] as int)}',
-              Icons.check_circle, Colors.green)),
+            Expanded(child: _statCard('An toàn',
+              '${(stats['total_evaluated'] as int) - (stats['total_violations'] as int)}',
+              Icons.check_circle_rounded, UiTheme.success)),
           ]),
           const SizedBox(height: 24),
 
           // Quota
-          const Text('Hạn mức hôm nay', style: TextStyle(
-            color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold,
-          )),
+          Text('Hạn mức hôm nay', style: AppTypography.h4.copyWith(color: UiTheme.textPrimary)),
           const SizedBox(height: 12),
-          _quotaCard('Đánh giá thường', quota['normal'] as Map, const Color(0xFF00E5FF)),
+          _quotaCard('Đánh giá thường', quota['normal'] as Map, UiTheme.primary),
           const SizedBox(height: 8),
-          _quotaCard('AI Agent', quota['agent'] as Map, Colors.purple),
+          _quotaCard('AI Agent', quota['agent'] as Map, AppColors.secondary),
           const SizedBox(height: 24),
 
           // By type
-          const Text('Phân loại vi phạm', style: TextStyle(
-            color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold,
-          )),
+          Text('Phân loại vi phạm', style: AppTypography.h4.copyWith(color: UiTheme.textPrimary)),
           const SizedBox(height: 12),
           ...(stats['by_type'] as List).map((t) => _typeRow(t as Map)),
           const SizedBox(height: 24),
 
-          // Recent evaluations
+          // Recent
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('Đánh giá gần đây', style: TextStyle(
-              color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold,
-            )),
+            Text('Đánh giá gần đây', style: AppTypography.h4.copyWith(color: UiTheme.textPrimary)),
             TextButton(
               onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const EvaluationListScreen())),
-              child: const Text('Xem tất cả', style: TextStyle(color: Color(0xFF00E5FF))),
+              child: Text('Xem tất cả', style: AppTypography.labelMedium.copyWith(color: UiTheme.primary)),
             ),
           ]),
           const SizedBox(height: 8),
@@ -98,27 +98,19 @@ class DashboardScreen extends StatelessWidget {
   Widget _statCard(String label, String value, IconData icon, Color color) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A2340),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF2A3550)),
-      ),
+      decoration: UiTheme.cardDecoration,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, color: color, size: 18),
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8),
           ),
-        ]),
+          child: Icon(icon, color: color, size: 18),
+        ),
         const SizedBox(height: 12),
-        Text(value, style: const TextStyle(
-          color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold,
-        )),
-        const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: Color(0xFF8892A4), fontSize: 12)),
+        Text(value, style: AppTypography.h2.copyWith(color: UiTheme.textPrimary)),
+        const SizedBox(height: 2),
+        Text(label, style: AppTypography.bodySmall.copyWith(color: UiTheme.textSecondary)),
       ]),
     );
   }
@@ -127,31 +119,22 @@ class DashboardScreen extends StatelessWidget {
     final used = quota['used'] as int;
     final limit = quota['limit'] as int;
     final remaining = quota['remaining'] as int;
-    final progress = used / limit;
-
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A2340),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF2A3550)),
-      ),
+      decoration: UiTheme.cardDecoration,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-          Text('$remaining còn lại', style: TextStyle(color: color, fontSize: 13)),
+          Text(label, style: AppTypography.labelLarge.copyWith(color: UiTheme.textPrimary)),
+          Text('$remaining còn lại', style: AppTypography.labelMedium.copyWith(color: color)),
         ]),
         const SizedBox(height: 10),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: progress, minHeight: 6,
-            backgroundColor: const Color(0xFF2A3550),
-            valueColor: AlwaysStoppedAnimation(color),
-          ),
-        ),
+        ClipRRect(borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(value: used / limit, minHeight: 6,
+            backgroundColor: UiTheme.border,
+            valueColor: AlwaysStoppedAnimation(color))),
         const SizedBox(height: 6),
-        Text('$used / $limit đã dùng', style: const TextStyle(color: Color(0xFF8892A4), fontSize: 12)),
+        Text('$used / $limit đã dùng',
+          style: AppTypography.bodySmall.copyWith(color: UiTheme.textSecondary)),
       ]),
     );
   }
@@ -160,52 +143,43 @@ class DashboardScreen extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A2340),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF2A3550)),
-      ),
+      decoration: UiTheme.sectionDecoration,
       child: Row(children: [
-        Container(width: 8, height: 8, decoration: const BoxDecoration(
-          color: Colors.red, shape: BoxShape.circle,
-        )),
+        Container(width: 8, height: 8,
+          decoration: BoxDecoration(color: UiTheme.danger, shape: BoxShape.circle)),
         const SizedBox(width: 12),
         Expanded(child: Text('${type['type__name']}',
-          style: const TextStyle(color: Colors.white))),
+          style: AppTypography.bodyMedium.copyWith(color: UiTheme.textPrimary))),
         Text('${type['count']} domain',
-          style: const TextStyle(color: Color(0xFF8892A4), fontSize: 13)),
+          style: AppTypography.bodySmall.copyWith(color: UiTheme.textSecondary)),
       ]),
     );
   }
 
   Widget _evalItem(Map eval) {
     final isSafe = eval['result'] == 0;
-    final color = isSafe ? Colors.green : Colors.red;
-    final icon = isSafe ? Icons.check_circle : Icons.warning_amber;
-
+    final color = isSafe ? UiTheme.success : UiTheme.danger;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A2340),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF2A3550)),
-      ),
+      decoration: UiTheme.sectionDecoration,
       child: Row(children: [
-        Icon(icon, color: color, size: 20),
+        Container(
+          width: 36, height: 36,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(isSafe ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
+            color: color, size: 18),
+        ),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${eval['domain_name']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-          Text('${eval['type_name']}', style: const TextStyle(color: Color(0xFF8892A4), fontSize: 12)),
+          Text('${eval['domain_name']}',
+            style: AppTypography.labelLarge.copyWith(color: UiTheme.textPrimary)),
+          Text('${eval['type_name']}',
+            style: AppTypography.bodySmall.copyWith(color: UiTheme.textSecondary)),
         ])),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(isSafe ? 'An toàn' : 'Vi phạm',
-            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
-        ),
+        UiTheme.badge(isSafe ? 'An toàn' : 'Vi phạm', color),
       ]),
     );
   }

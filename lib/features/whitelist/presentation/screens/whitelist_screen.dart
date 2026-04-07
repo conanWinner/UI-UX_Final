@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../app/theme/typography.dart';
+import '../../../ui_hub/ui_theme.dart';
 import '../../../dashboard/mock/dashboard_mock.dart';
 
 class WhitelistScreen extends StatefulWidget {
@@ -18,50 +20,40 @@ class _WhitelistScreenState extends State<WhitelistScreen> {
 
   void _delete(int id) {
     setState(() => _list.removeWhere((e) => e['id'] == id));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đã xóa khỏi whitelist'), backgroundColor: Colors.green),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: const Text('Đã xóa khỏi whitelist'),
+      backgroundColor: UiTheme.success,
+      behavior: SnackBarBehavior.floating,
+    ));
   }
 
   void _showAddDialog() {
     final ctrl = TextEditingController();
     showDialog(context: context, builder: (_) => AlertDialog(
-      backgroundColor: const Color(0xFF1A2340),
+      backgroundColor: UiTheme.bgCard,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text('Thêm domain', style: TextStyle(color: Colors.white)),
+      title: Text('Thêm domain', style: AppTypography.h3.copyWith(color: UiTheme.textPrimary)),
       content: TextField(
         controller: ctrl,
-        style: const TextStyle(color: Colors.white),
-        decoration: InputDecoration(
-          hintText: 'example.com',
-          hintStyle: const TextStyle(color: Color(0xFF4A5568)),
-          filled: true, fillColor: const Color(0xFF0A0E1A),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFF2A3550))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFF2A3550))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFF00E5FF))),
-        ),
+        style: AppTypography.bodyMedium.copyWith(color: UiTheme.textPrimary),
+        decoration: UiTheme.inputDecoration('example.com', prefix: Icons.link_rounded),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context),
-          child: const Text('Hủy', style: TextStyle(color: Color(0xFF8892A4)))),
+          child: Text('Hủy', style: AppTypography.labelMedium.copyWith(color: UiTheme.textSecondary))),
         ElevatedButton(
           onPressed: () {
             if (ctrl.text.isNotEmpty) {
               setState(() => _list.add({
                 'id': DateTime.now().millisecondsSinceEpoch,
                 'domain_name': ctrl.text,
-                'organization': '',
-                'source': 'manual',
-                'note': '',
+                'organization': '', 'source': 'manual', 'note': '',
               }));
             }
             Navigator.pop(context);
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF00E5FF), foregroundColor: Colors.black,
+            backgroundColor: UiTheme.primary, foregroundColor: Colors.white,
           ),
           child: const Text('Thêm'),
         ),
@@ -72,24 +64,21 @@ class _WhitelistScreenState extends State<WhitelistScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E1A),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0E1A), elevation: 0,
-        leading: IconButton(icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
-          onPressed: () => Navigator.pop(context)),
-        title: const Text('Danh sách trắng', style: TextStyle(color: Colors.white)),
+      backgroundColor: UiTheme.bg,
+      appBar: UiTheme.appBar(context, 'Danh sách trắng',
         actions: [
-          IconButton(icon: const Icon(Icons.add, color: Color(0xFF00E5FF)), onPressed: _showAddDialog),
-        ],
-      ),
+          IconButton(icon: Icon(Icons.add, color: UiTheme.primary), onPressed: _showAddDialog),
+        ]),
       body: _list.isEmpty
         ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Icon(Icons.playlist_add_check, color: Color(0xFF4A5568), size: 64),
+            Icon(Icons.playlist_add_check_rounded, color: UiTheme.textHint, size: 64),
             const SizedBox(height: 16),
-            const Text('Chưa có domain nào', style: TextStyle(color: Color(0xFF8892A4), fontSize: 16)),
+            Text('Chưa có domain nào',
+              style: AppTypography.h4.copyWith(color: UiTheme.textSecondary)),
             const SizedBox(height: 8),
             TextButton(onPressed: _showAddDialog,
-              child: const Text('Thêm domain đầu tiên', style: TextStyle(color: Color(0xFF00E5FF)))),
+              child: Text('Thêm domain đầu tiên',
+                style: AppTypography.labelMedium.copyWith(color: UiTheme.primary))),
           ]))
         : ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -99,29 +88,26 @@ class _WhitelistScreenState extends State<WhitelistScreen> {
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1A2340),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF2A3550)),
-                ),
+                decoration: UiTheme.cardDecoration,
                 child: Row(children: [
                   Container(
                     width: 40, height: 40,
                     decoration: BoxDecoration(
-                      color: Colors.green.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10),
+                      color: UiTheme.success.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.check_circle_outline, color: Colors.green, size: 20),
+                    child: Icon(Icons.check_circle_outline_rounded, color: UiTheme.success, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${item['domain_name']}', style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w600)),
+                    Text('${item['domain_name']}',
+                      style: AppTypography.labelLarge.copyWith(color: UiTheme.textPrimary)),
                     if ((item['organization'] as String).isNotEmpty)
                       Text('${item['organization']}',
-                        style: const TextStyle(color: Color(0xFF8892A4), fontSize: 12)),
+                        style: AppTypography.bodySmall.copyWith(color: UiTheme.textSecondary)),
                   ])),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                    icon: Icon(Icons.delete_outline_rounded, color: UiTheme.danger, size: 20),
                     onPressed: () => _delete(item['id'] as int),
                   ),
                 ]),
@@ -130,10 +116,10 @@ class _WhitelistScreenState extends State<WhitelistScreen> {
           ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddDialog,
-        backgroundColor: const Color(0xFF00E5FF),
-        foregroundColor: Colors.black,
+        backgroundColor: UiTheme.primary,
+        foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
-        label: const Text('Thêm domain', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text('Thêm domain', style: AppTypography.labelLarge.copyWith(color: Colors.white)),
       ),
     );
   }

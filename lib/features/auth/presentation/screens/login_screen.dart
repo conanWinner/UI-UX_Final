@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../../app/theme/color_schemes.dart';
+import '../../../../app/theme/typography.dart';
+import '../../../ui_hub/ui_theme.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
-import '../../mock/auth_mock.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -23,109 +25,122 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_usernameCtrl.text == 'demo' && _passwordCtrl.text == '123456') {
       if (mounted) Navigator.pushReplacementNamed(context, '/home');
     } else {
-      setState(() { _error = 'Tên đăng nhập hoặc mật khẩu không đúng.'; });
+      setState(() => _error = 'Tên đăng nhập hoặc mật khẩu không đúng.');
     }
-    setState(() { _loading = false; });
+    setState(() => _loading = false);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E1A),
+      backgroundColor: UiTheme.bg,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 32),
+              const SizedBox(height: 16),
+              // Logo
               Center(
                 child: Container(
                   width: 72, height: 72,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1A2340),
+                    color: UiTheme.primaryLight,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Icon(Icons.shield, color: Color(0xFF00E5FF), size: 40),
+                  child: const Icon(Icons.shield_rounded, color: UiTheme.primary, size: 40),
                 ),
               ),
-              const SizedBox(height: 24),
-              const Center(
-                child: Text('ShieldNet', style: TextStyle(
-                  color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold,
-                )),
-              ),
-              const Center(
-                child: Text('Bảo vệ bạn khỏi lừa đảo trực tuyến',
-                  style: TextStyle(color: Color(0xFF8892A4), fontSize: 14)),
-              ),
-              const SizedBox(height: 48),
-              const Text('Đăng nhập', style: TextStyle(
-                color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold,
-              )),
-              const SizedBox(height: 8),
-              const Text('Chào mừng trở lại!', style: TextStyle(color: Color(0xFF8892A4))),
-              const SizedBox(height: 32),
-              _buildField('Tên đăng nhập', _usernameCtrl, Icons.person_outline),
               const SizedBox(height: 16),
-              _buildPasswordField(),
+              Center(child: Text('ShieldNet', style: AppTypography.h1.copyWith(color: UiTheme.textPrimary))),
+              const SizedBox(height: 4),
+              Center(child: Text('Bảo vệ bạn khỏi lừa đảo trực tuyến',
+                style: AppTypography.bodyMedium.copyWith(color: UiTheme.textSecondary))),
+              const SizedBox(height: 40),
+
+              Text('Đăng nhập', style: AppTypography.h2.copyWith(color: UiTheme.textPrimary)),
+              const SizedBox(height: 4),
+              Text('Chào mừng trở lại!', style: AppTypography.bodyMedium.copyWith(color: UiTheme.textSecondary)),
+              const SizedBox(height: 28),
+
+              _label('Tên đăng nhập'),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _usernameCtrl,
+                style: AppTypography.bodyMedium.copyWith(color: UiTheme.textPrimary),
+                decoration: UiTheme.inputDecoration('Nhập tên đăng nhập', prefix: Icons.person_outline),
+              ),
+              const SizedBox(height: 16),
+
+              _label('Mật khẩu'),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _passwordCtrl,
+                obscureText: _obscure,
+                style: AppTypography.bodyMedium.copyWith(color: UiTheme.textPrimary),
+                decoration: UiTheme.inputDecoration('Nhập mật khẩu', prefix: Icons.lock_outline).copyWith(
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility,
+                      color: UiTheme.textSecondary, size: 20),
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                  ),
+                ),
+              ),
+
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                    color: AppColors.danger10,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.danger30),
                   ),
                   child: Row(children: [
-                    const Icon(Icons.error_outline, color: Colors.red, size: 16),
+                    const Icon(Icons.error_outline, color: AppColors.danger, size: 16),
                     const SizedBox(width: 8),
-                    Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+                    Text(_error!, style: AppTypography.bodySmall.copyWith(color: AppColors.danger)),
                   ]),
                 ),
               ],
-              const SizedBox(height: 12),
+
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
-                  child: const Text('Quên mật khẩu?', style: TextStyle(color: Color(0xFF00E5FF))),
+                  child: Text('Quên mật khẩu?',
+                    style: AppTypography.labelMedium.copyWith(color: UiTheme.primary)),
                 ),
               ),
-              const SizedBox(height: 8),
+
               SizedBox(
-                width: double.infinity,
-                height: 52,
+                width: double.infinity, height: 52,
                 child: ElevatedButton(
                   onPressed: _loading ? null : _login,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00E5FF),
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
+                  style: UiTheme.primaryBtn,
                   child: _loading
                     ? const SizedBox(width: 20, height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                    : const Text('Đăng nhập', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Text('Đăng nhập'),
                 ),
               ),
               const SizedBox(height: 24),
+
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('Chưa có tài khoản? ', style: TextStyle(color: Color(0xFF8892A4))),
+                Text('Chưa có tài khoản? ',
+                  style: AppTypography.bodyMedium.copyWith(color: UiTheme.textSecondary)),
                 GestureDetector(
                   onTap: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const RegisterScreen())),
-                  child: const Text('Đăng ký ngay', style: TextStyle(
-                    color: Color(0xFF00E5FF), fontWeight: FontWeight.bold,
-                  )),
+                  child: Text('Đăng ký ngay',
+                    style: AppTypography.labelMedium.copyWith(color: UiTheme.primary)),
                 ),
               ]),
-              const SizedBox(height: 16),
-              const Center(
-                child: Text('demo / 123456 để thử', style: TextStyle(color: Color(0xFF4A5568), fontSize: 12)),
-              ),
+              const SizedBox(height: 12),
+              Center(child: Text('demo / 123456 để thử',
+                style: AppTypography.bodySmall.copyWith(color: UiTheme.textHint))),
             ],
           ),
         ),
@@ -133,63 +148,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildField(String label, TextEditingController ctrl, IconData icon) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(color: Color(0xFF8892A4), fontSize: 13)),
-      const SizedBox(height: 8),
-      TextField(
-        controller: ctrl,
-        style: const TextStyle(color: Colors.white),
-        decoration: InputDecoration(
-          prefixIcon: Icon(icon, color: const Color(0xFF8892A4), size: 20),
-          filled: true,
-          fillColor: const Color(0xFF1A2340),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF2A3550)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF2A3550)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF00E5FF)),
-          ),
-          hintText: 'Nhập $label',
-          hintStyle: const TextStyle(color: Color(0xFF4A5568)),
-        ),
-      ),
-    ]);
-  }
-
-  Widget _buildPasswordField() {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Mật khẩu', style: TextStyle(color: Color(0xFF8892A4), fontSize: 13)),
-      const SizedBox(height: 8),
-      TextField(
-        controller: _passwordCtrl,
-        obscureText: _obscure,
-        style: const TextStyle(color: Colors.white),
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF8892A4), size: 20),
-          suffixIcon: IconButton(
-            icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility,
-              color: const Color(0xFF8892A4), size: 20),
-            onPressed: () => setState(() => _obscure = !_obscure),
-          ),
-          filled: true,
-          fillColor: const Color(0xFF1A2340),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF2A3550))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF2A3550))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF00E5FF))),
-          hintText: 'Nhập mật khẩu',
-          hintStyle: const TextStyle(color: Color(0xFF4A5568)),
-        ),
-      ),
-    ]);
-  }
+  Widget _label(String text) =>
+    Text(text, style: AppTypography.labelMedium.copyWith(color: UiTheme.textSecondary));
 }

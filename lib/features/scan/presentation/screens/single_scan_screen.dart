@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../mock/scan_mock.dart';
+import '../../../../app/theme/color_schemes.dart';
+import '../../../../app/theme/typography.dart';
+import '../../../ui_hub/ui_theme.dart';
 import 'scan_result_safe_screen.dart';
 import 'scan_result_violation_screen.dart';
 
@@ -20,10 +22,8 @@ class _SingleScanScreenState extends State<SingleScanScreen> {
     await Future.delayed(const Duration(seconds: 2));
     setState(() => _loading = false);
     if (!mounted) return;
-    // Mock: fabet = violation, others = safe
-    if (_ctrl.text.toLowerCase().contains('fabet') ||
-        _ctrl.text.toLowerCase().contains('bet') ||
-        _ctrl.text.toLowerCase().contains('casino')) {
+    final domain = _ctrl.text.toLowerCase();
+    if (domain.contains('fabet') || domain.contains('bet') || domain.contains('casino')) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const ScanResultViolationScreen()));
     } else {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const ScanResultSafeScreen()));
@@ -33,92 +33,77 @@ class _SingleScanScreenState extends State<SingleScanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E1A),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0E1A), elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text('Quét domain', style: TextStyle(color: Colors.white)),
-      ),
+      backgroundColor: UiTheme.bg,
+      appBar: UiTheme.appBar(context, 'Quét domain'),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFF00E5FF).withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.2)),
+              color: UiTheme.primaryLight, borderRadius: BorderRadius.circular(12),
             ),
             child: Row(children: [
-              const Icon(Icons.info_outline, color: Color(0xFF00E5FF), size: 18),
+              const Icon(Icons.info_outline, color: UiTheme.primary, size: 18),
               const SizedBox(width: 10),
-              const Expanded(child: Text(
+              Expanded(child: Text(
                 'Nhập domain hoặc URL để kiểm tra mức độ an toàn',
-                style: TextStyle(color: Color(0xFF8892A4), fontSize: 13),
+                style: AppTypography.bodySmall.copyWith(color: UiTheme.primary),
               )),
             ]),
           ),
           const SizedBox(height: 24),
-          const Text('Domain / URL', style: TextStyle(color: Color(0xFF8892A4), fontSize: 13)),
+
+          Text('Domain / URL', style: AppTypography.labelMedium.copyWith(color: UiTheme.textSecondary)),
           const SizedBox(height: 8),
           TextField(
             controller: _ctrl,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.link, color: Color(0xFF8892A4), size: 20),
+            style: AppTypography.bodyMedium.copyWith(color: UiTheme.textPrimary),
+            onChanged: (_) => setState(() {}),
+            decoration: UiTheme.inputDecoration(
+              'example.com hoặc https://example.com',
+              prefix: Icons.link_rounded,
+            ).copyWith(
               suffixIcon: _ctrl.text.isNotEmpty
-                ? IconButton(icon: const Icon(Icons.clear, color: Color(0xFF8892A4), size: 18),
+                ? IconButton(icon: Icon(Icons.clear, color: UiTheme.textSecondary, size: 18),
                     onPressed: () => setState(() => _ctrl.clear()))
                 : null,
-              filled: true, fillColor: const Color(0xFF1A2340),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFF2A3550))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFF2A3550))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFF00E5FF))),
-              hintText: 'example.com hoặc https://example.com',
-              hintStyle: const TextStyle(color: Color(0xFF4A5568)),
             ),
-            onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
+
           SizedBox(
             width: double.infinity, height: 52,
             child: ElevatedButton.icon(
               onPressed: _loading ? null : _scan,
               icon: _loading
                 ? const SizedBox(width: 18, height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                : const Icon(Icons.search, size: 20),
-              label: Text(_loading ? 'Đang quét...' : 'Quét ngay',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00E5FF), foregroundColor: Colors.black,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.search_rounded, size: 20),
+              label: Text(_loading ? 'Đang quét...' : 'Quét ngay'),
+              style: UiTheme.primaryBtn,
             ),
           ),
-          const SizedBox(height: 32),
-          const Text('Thử với:', style: TextStyle(color: Color(0xFF8892A4), fontSize: 13)),
+          const SizedBox(height: 28),
+
+          Text('Thử với:', style: AppTypography.labelMedium.copyWith(color: UiTheme.textSecondary)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            _quickChip('google.com'),
-            _quickChip('fabet.com'),
-            _quickChip('shopee.vn'),
-            _quickChip('casino88.net'),
+            _chip('google.com'),
+            _chip('fabet.com'),
+            _chip('shopee.vn'),
+            _chip('casino88.net'),
           ]),
+
           if (_loading) ...[
             const SizedBox(height: 40),
             Center(child: Column(children: [
-              const CircularProgressIndicator(color: Color(0xFF00E5FF)),
+              CircularProgressIndicator(color: UiTheme.primary),
               const SizedBox(height: 16),
-              const Text('Đang phân tích domain...', style: TextStyle(color: Color(0xFF8892A4))),
-              const SizedBox(height: 8),
-              Text(_ctrl.text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              Text('Đang phân tích domain...',
+                style: AppTypography.bodyMedium.copyWith(color: UiTheme.textSecondary)),
+              const SizedBox(height: 6),
+              Text(_ctrl.text, style: AppTypography.labelLarge.copyWith(color: UiTheme.textPrimary)),
             ])),
           ],
         ]),
@@ -126,17 +111,16 @@ class _SingleScanScreenState extends State<SingleScanScreen> {
     );
   }
 
-  Widget _quickChip(String domain) {
+  Widget _chip(String domain) {
     return GestureDetector(
       onTap: () => setState(() => _ctrl.text = domain),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xFF1A2340),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF2A3550)),
+          color: UiTheme.bgCard, borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: UiTheme.border),
         ),
-        child: Text(domain, style: const TextStyle(color: Color(0xFF8892A4), fontSize: 13)),
+        child: Text(domain, style: AppTypography.bodySmall.copyWith(color: UiTheme.textSecondary)),
       ),
     );
   }

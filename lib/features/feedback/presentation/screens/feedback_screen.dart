@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../app/theme/typography.dart';
+import '../../../ui_hub/ui_theme.dart';
 
 class FeedbackScreen extends StatefulWidget {
   const FeedbackScreen({super.key});
@@ -12,19 +14,13 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   String _category = 'Tính năng';
   bool _loading = false;
   bool _sent = false;
-
   final _categories = ['Tính năng', 'Giao diện', 'Hiệu suất', 'Lỗi', 'Khác'];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E1A),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0E1A), elevation: 0,
-        leading: IconButton(icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
-          onPressed: () => Navigator.pop(context)),
-        title: const Text('Gửi phản hồi', style: TextStyle(color: Colors.white)),
-      ),
+      backgroundColor: UiTheme.bg,
+      appBar: UiTheme.appBar(context, 'Gửi phản hồi'),
       body: _sent ? _buildSuccess() : _buildForm(),
     );
   }
@@ -33,21 +29,16 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // Rating
-        const Text('Đánh giá trải nghiệm', style: TextStyle(
-          color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold,
-        )),
+        Text('Đánh giá trải nghiệm',
+          style: AppTypography.h4.copyWith(color: UiTheme.textPrimary)),
         const SizedBox(height: 16),
         Center(child: Row(mainAxisSize: MainAxisSize.min, children: List.generate(5, (i) =>
           GestureDetector(
             onTap: () => setState(() => _rating = i + 1),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Icon(
-                i < _rating ? Icons.star : Icons.star_border,
-                color: i < _rating ? Colors.amber : const Color(0xFF4A5568),
-                size: 40,
-              ),
+              child: Icon(i < _rating ? Icons.star_rounded : Icons.star_border_rounded,
+                color: i < _rating ? UiTheme.warning : UiTheme.border, size: 40),
             ),
           ),
         ))),
@@ -55,13 +46,12 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           const SizedBox(height: 8),
           Center(child: Text(
             ['', 'Rất tệ', 'Tệ', 'Bình thường', 'Tốt', 'Rất tốt'][_rating],
-            style: const TextStyle(color: Color(0xFF8892A4)),
+            style: AppTypography.bodyMedium.copyWith(color: UiTheme.textSecondary),
           )),
         ],
         const SizedBox(height: 28),
 
-        // Category
-        const Text('Danh mục', style: TextStyle(color: Color(0xFF8892A4), fontSize: 13)),
+        Text('Danh mục', style: AppTypography.labelMedium.copyWith(color: UiTheme.textSecondary)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: _categories.map((c) =>
           GestureDetector(
@@ -69,39 +59,26 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: _category == c ? const Color(0xFF00E5FF) : const Color(0xFF1A2340),
+                color: _category == c ? UiTheme.primary : UiTheme.bgCard,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _category == c ? const Color(0xFF00E5FF) : const Color(0xFF2A3550)),
+                border: Border.all(color: _category == c ? UiTheme.primary : UiTheme.border),
               ),
-              child: Text(c, style: TextStyle(
-                color: _category == c ? Colors.black : const Color(0xFF8892A4),
-                fontWeight: _category == c ? FontWeight.bold : FontWeight.normal,
+              child: Text(c, style: AppTypography.labelMedium.copyWith(
+                color: _category == c ? Colors.white : UiTheme.textSecondary,
               )),
             ),
           ),
         ).toList()),
         const SizedBox(height: 24),
 
-        // Message
-        const Text('Nội dung phản hồi', style: TextStyle(color: Color(0xFF8892A4), fontSize: 13)),
+        Text('Nội dung phản hồi', style: AppTypography.labelMedium.copyWith(color: UiTheme.textSecondary)),
         const SizedBox(height: 8),
         TextField(
-          controller: _msgCtrl,
-          maxLines: 5,
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: 'Mô tả chi tiết vấn đề hoặc góp ý của bạn...',
-            hintStyle: const TextStyle(color: Color(0xFF4A5568)),
-            filled: true, fillColor: const Color(0xFF1A2340),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF2A3550))),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF2A3550))),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF00E5FF))),
-          ),
+          controller: _msgCtrl, maxLines: 5,
+          style: AppTypography.bodyMedium.copyWith(color: UiTheme.textPrimary),
+          decoration: UiTheme.inputDecoration('Mô tả chi tiết vấn đề hoặc góp ý của bạn...'),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 28),
         SizedBox(
           width: double.infinity, height: 52,
           child: ElevatedButton(
@@ -110,54 +87,42 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               await Future.delayed(const Duration(seconds: 1));
               setState(() { _loading = false; _sent = true; });
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00E5FF), foregroundColor: Colors.black,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
+            style: UiTheme.primaryBtn,
             child: _loading
               ? const SizedBox(width: 20, height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-              : const Text('Gửi phản hồi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : const Text('Gửi phản hồi'),
           ),
         ),
       ]),
     );
   }
 
-  Widget _buildSuccess() {
-    return Center(child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Container(
-          width: 100, height: 100,
-          decoration: BoxDecoration(
-            color: const Color(0xFF00E5FF).withValues(alpha: 0.1), shape: BoxShape.circle,
-          ),
-          child: const Icon(Icons.thumb_up_outlined, color: Color(0xFF00E5FF), size: 48),
+  Widget _buildSuccess() => Center(child: Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Container(
+        width: 88, height: 88,
+        decoration: BoxDecoration(color: UiTheme.primaryLight, shape: BoxShape.circle),
+        child: const Icon(Icons.thumb_up_outlined, color: UiTheme.primary, size: 44),
+      ),
+      const SizedBox(height: 24),
+      Text('Cảm ơn bạn!', style: AppTypography.h2.copyWith(color: UiTheme.textPrimary)),
+      const SizedBox(height: 12),
+      Text(
+        'Phản hồi của bạn đã được gửi thành công.\nChúng tôi sẽ xem xét và cải thiện ứng dụng.',
+        textAlign: TextAlign.center,
+        style: AppTypography.bodyMedium.copyWith(color: UiTheme.textSecondary, height: 1.5),
+      ),
+      const SizedBox(height: 40),
+      SizedBox(
+        width: double.infinity, height: 52,
+        child: ElevatedButton(
+          onPressed: () => Navigator.pop(context),
+          style: UiTheme.primaryBtn,
+          child: const Text('Về trang chủ'),
         ),
-        const SizedBox(height: 24),
-        const Text('Cảm ơn bạn!', style: TextStyle(
-          color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold,
-        )),
-        const SizedBox(height: 12),
-        const Text(
-          'Phản hồi của bạn đã được gửi thành công.\nChúng tôi sẽ xem xét và cải thiện ứng dụng.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Color(0xFF8892A4), height: 1.5),
-        ),
-        const SizedBox(height: 40),
-        SizedBox(
-          width: double.infinity, height: 52,
-          child: ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00E5FF), foregroundColor: Colors.black,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('Về trang chủ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          ),
-        ),
-      ]),
-    ));
-  }
+      ),
+    ]),
+  ));
 }

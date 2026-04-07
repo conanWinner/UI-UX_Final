@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../app/theme/color_schemes.dart';
+import '../../../../app/theme/typography.dart';
+import '../../../ui_hub/ui_theme.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
@@ -10,61 +13,51 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E1A),
+      backgroundColor: UiTheme.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0E1A), elevation: 0,
-        title: const Text('Tài khoản', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        backgroundColor: UiTheme.bgCard, elevation: 0, surfaceTintColor: Colors.transparent,
+        title: Text('Tài khoản', style: AppTypography.h3.copyWith(color: UiTheme.textPrimary)),
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: UiTheme.border)),
       ),
       body: SingleChildScrollView(
         child: Column(children: [
-          // Avatar section
+          // Avatar
           Container(
+            color: UiTheme.bgCard,
             padding: const EdgeInsets.all(24),
             child: Column(children: [
               Stack(children: [
                 Container(
-                  width: 88, height: 88,
+                  width: 80, height: 80,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF00E5FF), Color(0xFF0070FF)],
-                    ),
-                    shape: BoxShape.circle,
+                    gradient: AppGradients.gradientPrimaryLinear, shape: BoxShape.circle,
                   ),
-                  child: const Center(child: Text('ND',
-                    style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold))),
+                  child: Center(child: Text('ND',
+                    style: AppTypography.h2.copyWith(color: Colors.white))),
                 ),
                 Positioned(bottom: 0, right: 0,
                   child: GestureDetector(
                     onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const EditProfileScreen())),
                     child: Container(
-                      width: 28, height: 28,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF00E5FF), shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.edit, color: Colors.black, size: 14),
+                      width: 26, height: 26,
+                      decoration: const BoxDecoration(color: UiTheme.primary, shape: BoxShape.circle),
+                      child: const Icon(Icons.edit, color: Colors.white, size: 13),
                     ),
                   ),
                 ),
               ]),
               const SizedBox(height: 12),
-              const Text('Nguyễn Văn Demo', style: TextStyle(
-                color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold,
-              )),
+              Text('Nguyễn Văn Demo', style: AppTypography.h3.copyWith(color: UiTheme.textPrimary)),
               const SizedBox(height: 4),
-              const Text('demo@shieldnet.vn', style: TextStyle(color: Color(0xFF8892A4))),
+              Text('demo@shieldnet.vn',
+                style: AppTypography.bodyMedium.copyWith(color: UiTheme.textSecondary)),
               const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF00E5FF).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.3)),
-                ),
-                child: const Text('Người dùng thường', style: TextStyle(color: Color(0xFF00E5FF), fontSize: 12)),
-              ),
+              UiTheme.badge('Người dùng thường', UiTheme.primary),
             ]),
           ),
+          const SizedBox(height: 8),
 
           // Stats
           Padding(
@@ -77,41 +70,39 @@ class ProfileScreen extends StatelessWidget {
               Expanded(child: _statBox('7', 'Ngày dùng')),
             ]),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
 
-          // Menu
-          _menuSection('Tài khoản', [
-            _menuItem(Icons.person_outline, 'Chỉnh sửa thông tin', () =>
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen()))),
-            _menuItem(Icons.lock_outline, 'Đổi mật khẩu', () =>
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen()))),
+          _section('Tài khoản', [
+            _item(context, Icons.person_outline, 'Chỉnh sửa thông tin',
+              () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen()))),
+            _item(context, Icons.lock_outline, 'Đổi mật khẩu',
+              () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen()))),
           ]),
           const SizedBox(height: 8),
-          _menuSection('Hỗ trợ', [
-            _menuItem(Icons.feedback_outlined, 'Gửi phản hồi', () =>
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackScreen()))),
-            _menuItem(Icons.help_outline, 'Trung tâm hỗ trợ', () {}),
-            _menuItem(Icons.description_outlined, 'Điều khoản sử dụng', () {}),
-            _menuItem(Icons.privacy_tip_outlined, 'Chính sách bảo mật', () {}),
+          _section('Hỗ trợ', [
+            _item(context, Icons.feedback_outlined, 'Gửi phản hồi',
+              () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackScreen()))),
+            _item(context, Icons.help_outline, 'Trung tâm hỗ trợ', () {}),
+            _item(context, Icons.description_outlined, 'Điều khoản sử dụng', () {}),
+            _item(context, Icons.privacy_tip_outlined, 'Chính sách bảo mật', () {}),
           ]),
           const SizedBox(height: 8),
-          _menuSection('Ứng dụng', [
-            _menuItem(Icons.info_outline, 'Về ShieldNet v1.2.0', () {}),
+          _section('Ứng dụng', [
+            _item(context, Icons.info_outline, 'Về ShieldNet v1.2.0', () {}),
           ]),
           const SizedBox(height: 16),
 
-          // Logout
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
               width: double.infinity, height: 52,
               child: OutlinedButton.icon(
-                onPressed: () => _showLogoutDialog(context),
+                onPressed: () => _showLogout(context),
                 icon: const Icon(Icons.logout, size: 20),
-                label: const Text('Đăng xuất', style: TextStyle(fontSize: 16)),
+                label: const Text('Đăng xuất'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red,
-                  side: const BorderSide(color: Colors.red),
+                  foregroundColor: UiTheme.danger,
+                  side: BorderSide(color: UiTheme.danger),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -123,74 +114,58 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _statBox(String value, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A2340),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF2A3550)),
+  Widget _statBox(String value, String label) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 14),
+    decoration: UiTheme.cardDecoration,
+    child: Column(children: [
+      Text(value, style: AppTypography.h3.copyWith(color: UiTheme.textPrimary)),
+      const SizedBox(height: 2),
+      Text(label, style: AppTypography.bodySmall.copyWith(color: UiTheme.textSecondary)),
+    ]),
+  );
+
+  Widget _section(String title, List<Widget> items) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        child: Text(title, style: AppTypography.labelSmall.copyWith(color: UiTheme.textSecondary)),
       ),
-      child: Column(children: [
-        Text(value, style: const TextStyle(
-          color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold,
-        )),
-        const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: Color(0xFF8892A4), fontSize: 12)),
-      ]),
-    );
-  }
+      Container(
+        decoration: UiTheme.cardDecoration,
+        child: Column(children: items),
+      ),
+    ]),
+  );
 
-  Widget _menuSection(String title, List<Widget> items) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(title, style: const TextStyle(color: Color(0xFF8892A4), fontSize: 12)),
-        ),
-        Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF1A2340),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF2A3550)),
-          ),
-          child: Column(children: items),
-        ),
-      ]),
-    );
-  }
-
-  Widget _menuItem(IconData icon, String label, VoidCallback onTap) {
-    return InkWell(
+  Widget _item(BuildContext context, IconData icon, String label, VoidCallback onTap) =>
+    InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(children: [
-          Icon(icon, color: const Color(0xFF8892A4), size: 20),
+          Icon(icon, color: UiTheme.textSecondary, size: 20),
           const SizedBox(width: 14),
-          Expanded(child: Text(label, style: const TextStyle(color: Colors.white))),
-          const Icon(Icons.arrow_forward_ios, color: Color(0xFF4A5568), size: 14),
+          Expanded(child: Text(label, style: AppTypography.bodyMedium.copyWith(color: UiTheme.textPrimary))),
+          Icon(Icons.arrow_forward_ios, color: UiTheme.textHint, size: 14),
         ]),
       ),
     );
-  }
 
-  void _showLogoutDialog(BuildContext context) {
+  void _showLogout(BuildContext context) {
     showDialog(context: context, builder: (_) => AlertDialog(
-      backgroundColor: const Color(0xFF1A2340),
+      backgroundColor: UiTheme.bgCard,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text('Đăng xuất', style: TextStyle(color: Colors.white)),
-      content: const Text('Bạn có chắc muốn đăng xuất không?',
-        style: TextStyle(color: Color(0xFF8892A4))),
+      title: Text('Đăng xuất', style: AppTypography.h3.copyWith(color: UiTheme.textPrimary)),
+      content: Text('Bạn có chắc muốn đăng xuất không?',
+        style: AppTypography.bodyMedium.copyWith(color: UiTheme.textSecondary)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context),
-          child: const Text('Hủy', style: TextStyle(color: Color(0xFF8892A4)))),
+          child: Text('Hủy', style: AppTypography.labelMedium.copyWith(color: UiTheme.textSecondary))),
         ElevatedButton(
           onPressed: () => Navigator.pushAndRemoveUntil(context,
             MaterialPageRoute(builder: (_) => const LoginScreen()), (r) => false),
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: UiTheme.danger, foregroundColor: Colors.white),
           child: const Text('Đăng xuất'),
         ),
       ],
