@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'features/onboarding/presentation/pages/onboarding_screen.dart';
 import 'features/home/presentation/home_page.dart';
+import 'features/home/presentation/main_shell.dart';
 import 'features/link_scanner/data/services/link_interceptor_service.dart';
 import 'app/theme/app_theme.dart';
 import 'app/router/app_router.dart';
@@ -171,12 +172,12 @@ class _MyAppState extends State<MyApp> {
           }
           
           final isOnboarded = snapshot.data ?? false;
-          return isOnboarded ? const HomePage() : const OnboardingScreen();
+          return isOnboarded ? const MainShell() : const OnboardingScreen();
         },
       ),
       routes: {
         '/onboarding': (context) => const OnboardingScreen(),
-        '/home': (context) => const HomePage(),
+        '/home': (context) => const MainShell(),
         '/scan_result': (context) => const ScanResultScreen(),
       },
     );

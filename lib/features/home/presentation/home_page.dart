@@ -12,6 +12,14 @@ import '../../../core/services/permission_service.dart';
 import '../../app_protection/presentation/screens/app_selection_screen.dart';
 import '../../onboarding/presentation/pages/onboarding_screen.dart';
 import '../../bubble_protection/presentation/screens/bubble_setup_intro_screen.dart';
+import '../../scan/presentation/screens/single_scan_screen.dart';
+import '../../scan/presentation/screens/agent_scan_screen.dart';
+import '../../scan/presentation/screens/batch_scan_screen.dart';
+import '../../scan/presentation/screens/scan_history_screen.dart';
+import '../../subscription/presentation/screens/pricing_screen.dart';
+import '../../whitelist/presentation/screens/whitelist_screen.dart';
+import '../../quota/presentation/screens/quota_screen.dart';
+import '../../ui_hub/ui_hub_screen.dart';
 import 'widgets/widgets.dart';
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -204,6 +212,88 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ),
                   ],
                 ),
+              ),
+
+              const SizedBox(height: 32),
+
+              // 6. Scan Tools
+              _buildSectionTitle('Công cụ quét'),
+              const SizedBox(height: AppSpacing.spacing16),
+              Row(children: [
+                Expanded(child: _buildModernActionCard(
+                  icon: Icons.search_rounded,
+                  title: 'Quét domain',
+                  subtitle: 'Kiểm tra 1 URL',
+                  color: AppColors.primary60,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SingleScanScreen())),
+                )),
+                const SizedBox(width: AppSpacing.spacing16),
+                Expanded(child: _buildModernActionCard(
+                  icon: Icons.psychology_rounded,
+                  title: 'AI Agent',
+                  subtitle: 'Phân tích sâu',
+                  color: AppColors.secondary,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgentScanScreen())),
+                )),
+              ]),
+              const SizedBox(height: AppSpacing.spacing16),
+              Row(children: [
+                Expanded(child: _buildModernActionCard(
+                  icon: Icons.batch_prediction_rounded,
+                  title: 'Quét hàng loạt',
+                  subtitle: 'Upload file',
+                  color: AppColors.info,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BatchScanScreen())),
+                )),
+                const SizedBox(width: AppSpacing.spacing16),
+                Expanded(child: _buildModernActionCard(
+                  icon: Icons.history_rounded,
+                  title: 'Lịch sử quét',
+                  subtitle: 'Kết quả trước',
+                  color: AppColors.attention,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScanHistoryScreen())),
+                )),
+              ]),
+
+              const SizedBox(height: 32),
+
+              // 7. Quick links
+              _buildSectionTitle('Quản lý'),
+              const SizedBox(height: AppSpacing.spacing16),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))],
+                ),
+                child: Column(children: [
+                  _buildSettingsListTile(
+                    icon: Icons.playlist_add_check_rounded,
+                    iconColor: AppColors.success,
+                    iconBgColor: AppColors.success10,
+                    title: 'Danh sách trắng',
+                    subtitle: 'Domain tin tưởng',
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WhitelistScreen())),
+                  ),
+                  Divider(height: 1, color: AppColors.neutral20, indent: 68),
+                  _buildSettingsListTile(
+                    icon: Icons.data_usage_rounded,
+                    iconColor: AppColors.primary60,
+                    iconBgColor: AppColors.primary10,
+                    title: 'Hạn mức sử dụng',
+                    subtitle: 'Xem quota còn lại',
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuotaScreen())),
+                  ),
+                  Divider(height: 1, color: AppColors.neutral20, indent: 68),
+                  _buildSettingsListTile(
+                    icon: Icons.workspace_premium_rounded,
+                    iconColor: AppColors.warning,
+                    iconBgColor: AppColors.warning10,
+                    title: 'Nâng cấp Pro',
+                    subtitle: 'Mở khóa tính năng cao cấp',
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PricingScreen())),
+                  ),
+                ]),
               ),
 
               const SizedBox(height: 32),
