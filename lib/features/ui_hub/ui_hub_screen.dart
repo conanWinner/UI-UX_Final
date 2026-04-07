@@ -11,12 +11,19 @@ import '../dashboard/presentation/screens/evaluation_detail_screen.dart';
 import '../scan/presentation/screens/single_scan_screen.dart';
 import '../scan/presentation/screens/scan_result_safe_screen.dart';
 import '../scan/presentation/screens/scan_result_violation_screen.dart';
+import '../scan/presentation/screens/agent_scan_screen.dart';
+import '../scan/presentation/screens/agent_result_screen.dart';
+import '../scan/presentation/screens/batch_scan_screen.dart';
+import '../scan/presentation/screens/batch_result_screen.dart';
 import '../profile/presentation/screens/profile_screen.dart';
 import '../profile/presentation/screens/edit_profile_screen.dart';
 import '../profile/presentation/screens/change_password_screen.dart';
 import '../feedback/presentation/screens/feedback_screen.dart';
 import '../quota/presentation/screens/quota_screen.dart';
 import '../whitelist/presentation/screens/whitelist_screen.dart';
+import '../notifications/presentation/screens/notifications_screen.dart';
+import '../keywords/presentation/screens/keywords_screen.dart';
+import '../error_states/presentation/screens/error_screens.dart';
 
 class UiHubScreen extends StatelessWidget {
   const UiHubScreen({super.key});
@@ -50,6 +57,10 @@ class UiHubScreen extends StatelessWidget {
             _item(context, 'Single Scan', Icons.search_rounded, const SingleScanScreen()),
             _item(context, 'Result - Safe', Icons.verified_user_rounded, const ScanResultSafeScreen()),
             _item(context, 'Result - Violation', Icons.dangerous_rounded, const ScanResultViolationScreen()),
+            _item(context, 'AI Agent Scan', Icons.psychology_rounded, const AgentScanScreen()),
+            _item(context, 'AI Agent Result', Icons.analytics_rounded, const AgentResultScreen()),
+            _item(context, 'Batch Scan', Icons.batch_prediction_rounded, const BatchScanScreen()),
+            _item(context, 'Batch Result', Icons.list_alt_rounded, const BatchResultScreen()),
           ]),
           _group('Profile', [
             _item(context, 'Profile', Icons.person_outline, const ProfileScreen()),
@@ -60,6 +71,16 @@ class UiHubScreen extends StatelessWidget {
             _item(context, 'Feedback', Icons.feedback_outlined, const FeedbackScreen()),
             _item(context, 'Quota', Icons.data_usage_rounded, const QuotaScreen()),
             _item(context, 'Whitelist', Icons.playlist_add_check_rounded, const WhitelistScreen()),
+            _item(context, 'Notifications', Icons.notifications_outlined, const NotificationsScreen()),
+            _item(context, 'Keywords', Icons.key_rounded, const KeywordsScreen()),
+          ]),
+          _group('Error States', [
+            _item(context, 'No Internet', Icons.wifi_off_rounded, const NoInternetScreen()),
+            _item(context, 'Server Error (500)', Icons.cloud_off_rounded, const ServerErrorScreen()),
+            _item(context, 'Session Expired', Icons.lock_clock_rounded, const SessionExpiredScreen()),
+            _item(context, 'Rate Limit', Icons.hourglass_empty_rounded, const RateLimitScreen()),
+            _item(context, 'Not Found (404)', Icons.search_off_rounded, const NotFoundScreen()),
+            _item(context, 'Maintenance', Icons.construction_rounded, const MaintenanceScreen()),
           ]),
         ],
       ),
