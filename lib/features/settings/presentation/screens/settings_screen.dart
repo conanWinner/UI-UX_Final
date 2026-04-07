@@ -5,6 +5,8 @@ import '../../../../app/theme/color_schemes.dart';
 import '../../../../app/theme/typography.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/services/localization_service.dart';
+import '../../../../core/services/bubble_service.dart';
+import 'permissions_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -54,12 +56,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.notifications_outlined,
                   title: 'settings.general.notifications'.tr(),
                   subtitle: 'settings.general.notificationsDesc'.tr(),
-                  onTap: () {
-                    // TODO: Navigate to notifications settings
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('home.developing'.tr())),
-                    );
-                  },
+                  onTap: () => BubbleService.openAppNotificationSettings(),
                 ),
                 _buildDivider(),
                 _buildSettingsTile(
@@ -100,9 +97,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: 'settings.advanced.permissions'.tr(),
                   subtitle: 'settings.advanced.permissionsDesc'.tr(),
                   onTap: () {
-                    // TODO: Navigate to permissions settings
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('home.developing'.tr())),
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PermissionsScreen(),
+                      ),
                     );
                   },
                 ),

@@ -28,6 +28,7 @@ class MainActivity : FlutterActivity() {
 
     private val bubbleChannel = "shieldnet_bubble"
     private val linkScannerChannel = "com.vku.shieldnet/link_scanner"
+    private val REQ_NOTIFICATION_PERMISSION = 1002
     private val dangerousLinksChannel = "shieldnet_dangerous_links"
     private val linkInterceptorChannel = "shieldnet_link_interceptor"
     private var bubbleMethodChannel: MethodChannel? = null
@@ -237,6 +238,59 @@ class MainActivity : FlutterActivity() {
                 }
                 "hasUsageStatsPermission" -> {
                     result.success(isUsageStatsPermissionGranted())
+                }
+                "hasNotificationPermission" -> {
+                    val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                    } else {
+                        true // Android < 13: notifications always allowed
+                    }
+                    result.success(granted)
+                }
+                "requestNotificationPermission" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        requestPermissions(
+                            arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                            REQ_NOTIFICATION_PERMISSION
+                        )
+                    }
+                    result.success(null)
+                }
+                "openAppNotificationSettings" -> {
+                    val intent = Intent().apply {
+                        action = Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                        putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    }
+                    startActivity(intent)
+                    result.success(null)
+                }
+                "openAppSettings" -> {
+                    val intent = Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:$packageName")
+                    )
+                    startActivity(intent)
+                    result.success(null)
+                }
+                "openOverlaySettings" -> {
+                    // Điều hướng thẳng đến trang "Hiển thị trên ứng dụng khác" của app
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
+                    startActivity(intent)
+                    result.success(null)
+                }
+                "openUsageAccessSettings" -> {
+                    // Điều hướng thẳng đến trang "Quyền truy cập dữ liệu sử dụng"
+                    val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                    // Android 10+ hỗ trợ deep link thẳng vào app
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        intent.data = Uri.parse("package:$packageName")
+                    }
+                    startActivity(intent)
+                    result.success(null)
                 }
                 "requestOverlayPermission" -> {
                     requestOverlayPermission()

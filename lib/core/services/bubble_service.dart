@@ -36,7 +36,7 @@ class BubbleService {
     try {
       await _channel.invokeMethod('requestOverlayPermission');
     } catch (e) {
-      rethrow;
+      // ignore
     }
   }
 
@@ -44,7 +44,7 @@ class BubbleService {
     try {
       await _channel.invokeMethod('requestUsageStatsPermission');
     } catch (e) {
-      rethrow;
+      // ignore
     }
   }
 
@@ -52,7 +52,7 @@ class BubbleService {
     try {
       await _channel.invokeMethod('startBubble');
     } catch (e) {
-      rethrow;
+      // ignore
     }
   }
 
@@ -60,7 +60,7 @@ class BubbleService {
     try {
       await _channel.invokeMethod('stopBubble');
     } catch (e) {
-      rethrow;
+      // ignore
     }
   }
 
@@ -70,6 +70,55 @@ class BubbleService {
       return result ?? false;
     } catch (e) {
       return false;
+    }
+  }
+
+  static Future<bool> hasNotificationPermission() async {
+    try {
+      final result = await _channel.invokeMethod<bool>('hasNotificationPermission');
+      return result ?? false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  static Future<void> requestNotificationPermission() async {
+    try {
+      await _channel.invokeMethod('requestNotificationPermission');
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  static Future<void> openAppNotificationSettings() async {
+    try {
+      await _channel.invokeMethod('openAppNotificationSettings');
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  static Future<void> openAppSettings() async {
+    try {
+      await _channel.invokeMethod('openAppSettings');
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  static Future<void> openOverlaySettings() async {
+    try {
+      await _channel.invokeMethod('openOverlaySettings');
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  static Future<void> openUsageAccessSettings() async {
+    try {
+      await _channel.invokeMethod('openUsageAccessSettings');
+    } catch (e) {
+      // ignore
     }
   }
 
