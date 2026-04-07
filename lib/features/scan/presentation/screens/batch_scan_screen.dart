@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/typography.dart';
 import '../../../ui_hub/ui_theme.dart';
-import 'batch_result_screen.dart';
+import 'batch_processing_screen.dart';
 
 class BatchScanScreen extends StatefulWidget {
   const BatchScanScreen({super.key});
@@ -106,7 +106,7 @@ class _BatchScanScreenState extends State<BatchScanScreen> {
                 }
                 setState(() => _loading = false);
                 if (mounted) Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const BatchResultScreen()));
+                  MaterialPageRoute(builder: (_) => const BatchProcessingScreen()));
               },
               icon: _loading
                 ? const SizedBox(width: 18, height: 18,

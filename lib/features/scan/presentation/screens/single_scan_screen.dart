@@ -4,6 +4,8 @@ import '../../../../app/theme/typography.dart';
 import '../../../ui_hub/ui_theme.dart';
 import 'scan_result_safe_screen.dart';
 import 'scan_result_violation_screen.dart';
+import 'scan_result_warning_screen.dart';
+import 'scan_result_fake_screen.dart';
 
 class SingleScanScreen extends StatefulWidget {
   const SingleScanScreen({super.key});
@@ -23,7 +25,11 @@ class _SingleScanScreenState extends State<SingleScanScreen> {
     setState(() => _loading = false);
     if (!mounted) return;
     final domain = _ctrl.text.toLowerCase();
-    if (domain.contains('fabet') || domain.contains('bet') || domain.contains('casino')) {
+    if (domain.contains('fake') || domain.contains('gia-mao') || domain.contains('vietcombank-fake')) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const ScanResultFakeScreen()));
+    } else if (domain.contains('vnexpress-fake') || domain.contains('bao-gia') || domain.contains('news-fake')) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const ScanResultWarningScreen()));
+    } else if (domain.contains('fabet') || domain.contains('bet') || domain.contains('casino')) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const ScanResultViolationScreen()));
     } else {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const ScanResultSafeScreen()));
@@ -91,8 +97,8 @@ class _SingleScanScreenState extends State<SingleScanScreen> {
           Wrap(spacing: 8, runSpacing: 8, children: [
             _chip('google.com'),
             _chip('fabet.com'),
-            _chip('shopee.vn'),
-            _chip('casino88.net'),
+            _chip('vietcombank-fake.net'),
+            _chip('vnexpress-fake.com'),
           ]),
 
           if (_loading) ...[
