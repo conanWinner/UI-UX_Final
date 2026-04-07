@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../app/theme/typography.dart';
+import '../../../ui_hub/ui_theme.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -16,13 +18,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E1A),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0E1A), elevation: 0,
-        leading: IconButton(icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
-          onPressed: () => Navigator.pop(context)),
-        title: const Text('Đổi mật khẩu', style: TextStyle(color: Colors.white)),
-      ),
+      backgroundColor: UiTheme.bg,
+      appBar: UiTheme.appBar(context, 'Đổi mật khẩu'),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: _success ? _buildSuccess() : _buildForm(),
@@ -46,14 +43,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             await Future.delayed(const Duration(seconds: 1));
             setState(() { _loading = false; _success = true; });
           },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF00E5FF), foregroundColor: Colors.black,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
+          style: UiTheme.primaryBtn,
           child: _loading
             ? const SizedBox(width: 20, height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-            : const Text('Cập nhật mật khẩu', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+            : const Text('Cập nhật mật khẩu'),
         ),
       ),
     ]);
@@ -63,26 +57,21 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       Container(
         width: 80, height: 80,
-        decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.1), shape: BoxShape.circle),
-        child: const Icon(Icons.check_circle, color: Colors.green, size: 44),
+        decoration: BoxDecoration(color: UiTheme.success.withValues(alpha: 0.1), shape: BoxShape.circle),
+        child: Icon(Icons.check_circle_rounded, color: UiTheme.success, size: 44),
       ),
       const SizedBox(height: 20),
-      const Text('Đổi mật khẩu thành công!', style: TextStyle(
-        color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold,
-      )),
+      Text('Đổi mật khẩu thành công!', style: AppTypography.h2.copyWith(color: UiTheme.textPrimary)),
       const SizedBox(height: 8),
-      const Text('Mật khẩu của bạn đã được cập nhật.',
-        style: TextStyle(color: Color(0xFF8892A4))),
+      Text('Mật khẩu của bạn đã được cập nhật.',
+        style: AppTypography.bodyMedium.copyWith(color: UiTheme.textSecondary)),
       const SizedBox(height: 32),
       SizedBox(
         width: double.infinity, height: 52,
         child: ElevatedButton(
           onPressed: () => Navigator.pop(context),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF00E5FF), foregroundColor: Colors.black,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          style: UiTheme.primaryBtn,
+          child: const Text('Xong'),
         ),
       ),
     ]));
@@ -90,21 +79,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   Widget _passField(String label, TextEditingController ctrl) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(color: Color(0xFF8892A4), fontSize: 13)),
+      Text(label, style: AppTypography.labelMedium.copyWith(color: UiTheme.textSecondary)),
       const SizedBox(height: 8),
       TextField(
         controller: ctrl, obscureText: true,
-        style: const TextStyle(color: Colors.white),
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF8892A4), size: 20),
-          filled: true, fillColor: const Color(0xFF1A2340),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF2A3550))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF2A3550))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF00E5FF))),
-        ),
+        style: AppTypography.bodyMedium.copyWith(color: UiTheme.textPrimary),
+        decoration: UiTheme.inputDecoration('Nhập $label', prefix: Icons.lock_outline),
       ),
     ]);
   }
