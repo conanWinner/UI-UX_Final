@@ -35,6 +35,14 @@ import '../subscription/presentation/screens/upgrade_prompt_screen.dart';
 import '../settings_ui/presentation/screens/settings_screens.dart';
 import '../splash/presentation/screens/splash_screen.dart';
 import '../empty_states/presentation/screens/empty_state_screens.dart';
+import '../scan/presentation/screens/scan_result_warning_screen.dart';
+import '../scan/presentation/screens/scan_result_fake_screen.dart';
+import '../scan/presentation/screens/agent_processing_screen.dart';
+import '../scan/presentation/screens/batch_processing_screen.dart';
+import '../misc/presentation/screens/misc_screens.dart';
+import '../misc/presentation/screens/help_screens.dart';
+import '../misc/presentation/screens/profile_extra_screens.dart';
+import '../misc/presentation/screens/domain_extra_screens.dart';
 
 class UiHubScreen extends StatelessWidget {
   const UiHubScreen({super.key});
@@ -68,9 +76,13 @@ class UiHubScreen extends StatelessWidget {
             _item(context, 'Single Scan', Icons.search_rounded, const SingleScanScreen()),
             _item(context, 'Result - Safe', Icons.verified_user_rounded, const ScanResultSafeScreen()),
             _item(context, 'Result - Violation', Icons.dangerous_rounded, const ScanResultViolationScreen()),
+            _item(context, 'Result - Warning (21)', Icons.newspaper_rounded, const ScanResultWarningScreen()),
+            _item(context, 'Result - Fake (22)', Icons.content_copy_rounded, const ScanResultFakeScreen()),
             _item(context, 'AI Agent Scan', Icons.psychology_rounded, const AgentScanScreen()),
+            _item(context, 'AI Agent Processing', Icons.hourglass_top_rounded, const AgentProcessingScreen()),
             _item(context, 'AI Agent Result', Icons.analytics_rounded, const AgentResultScreen()),
             _item(context, 'Batch Scan', Icons.batch_prediction_rounded, const BatchScanScreen()),
+            _item(context, 'Batch Processing', Icons.pending_rounded, const BatchProcessingScreen()),
             _item(context, 'Batch Result', Icons.list_alt_rounded, const BatchResultScreen()),
             _item(context, 'Scan History', Icons.history_rounded, const ScanHistoryScreen()),
             _item(context, 'Report Domain', Icons.flag_outlined, const ReportDomainScreen()),
@@ -95,10 +107,26 @@ class UiHubScreen extends StatelessWidget {
             _item(context, 'Feedback', Icons.feedback_outlined, const FeedbackScreen()),
             _item(context, 'Quota', Icons.data_usage_rounded, const QuotaScreen()),
             _item(context, 'Whitelist', Icons.playlist_add_check_rounded, const WhitelistScreen()),
+            _item(context, 'Whitelist Detail', Icons.info_outline, const WhitelistDetailScreen()),
             _item(context, 'Notifications', Icons.notifications_outlined, const NotificationsScreen()),
+            _item(context, 'Notification Detail', Icons.notifications_active_rounded, const NotificationDetailScreen()),
             _item(context, 'Keywords', Icons.key_rounded, const KeywordsScreen()),
+            _item(context, 'Domain Types', Icons.category_rounded, const DomainTypesScreen()),
+            _item(context, 'Dashboard Empty', Icons.dashboard_outlined, const DashboardEmptyScreen()),
           ]),
-          _group('Splash & States', [
+          _group('Profile Extra', [
+            _item(context, 'Profile Stats', Icons.bar_chart_rounded, const ProfileStatsScreen()),
+            _item(context, 'Delete Account', Icons.delete_forever_rounded, const DeleteAccountScreen()),
+          ]),
+          _group('Misc', [
+            _item(context, 'Share Result', Icons.share_rounded, const ShareResultScreen()),
+            _item(context, 'App Rating', Icons.star_rounded, const AppRatingScreen()),
+            _item(context, 'Search', Icons.manage_search_rounded, const SearchScreen()),
+            _item(context, 'Help Center', Icons.help_outline, const HelpCenterScreen()),
+            _item(context, 'Contact Support', Icons.headset_mic_rounded, const ContactSupportScreen()),
+            _item(context, "What's New", Icons.new_releases_rounded, const WhatsNewScreen()),
+            _item(context, 'Referral', Icons.people_rounded, const ReferralScreen()),
+          ]),
             _item(context, 'Splash Screen', Icons.play_circle_rounded, const SplashScreen()),
             _item(context, 'Skeleton Loading', Icons.hourglass_empty_rounded, const SkeletonLoadingScreen()),
             _item(context, 'Empty - Scan History', Icons.history_rounded, const EmptyScanHistoryScreen()),
