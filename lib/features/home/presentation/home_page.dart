@@ -11,7 +11,6 @@ import '../../../core/services/onboarding_service.dart';
 import '../../../core/services/permission_service.dart';
 import '../../app_protection/presentation/screens/app_selection_screen.dart';
 import '../../onboarding/presentation/pages/onboarding_screen.dart';
-import '../../bubble_protection/presentation/screens/bubble_setup_intro_screen.dart';
 import '../../scan/presentation/screens/single_scan_screen.dart';
 import '../../scan/presentation/screens/agent_scan_screen.dart';
 import '../../scan/presentation/screens/batch_scan_screen.dart';

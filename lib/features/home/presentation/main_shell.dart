@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import '../../../app/theme/color_schemes.dart';
 import '../../../app/theme/typography.dart';
-import '../../ui_hub/ui_hub_screen.dart';
 import '../../dashboard/presentation/screens/dashboard_screen.dart';
 import '../../scan/presentation/screens/single_scan_screen.dart';
 import '../../notifications/presentation/screens/notifications_screen.dart';
@@ -64,7 +62,6 @@ class _MainShellState extends State<MainShell> {
         ),
       ),
       // Debug: UI Hub button
-      floatingActionButtonLocation: kDebugMode ? FloatingActionButtonLocation.miniEndTop : null,
     );
   }
 
