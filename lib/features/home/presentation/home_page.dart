@@ -13,7 +13,6 @@ import '../../app_protection/presentation/screens/app_selection_screen.dart';
 import '../../onboarding/presentation/pages/onboarding_screen.dart';
 import '../../bubble_protection/presentation/screens/bubble_setup_intro_screen.dart';
 import 'widgets/widgets.dart';
-
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
 
@@ -245,6 +244,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               IconButton(
                 icon: const Icon(Icons.refresh_rounded, color: AppColors.neutral60),
                 onPressed: () => _resetOnboarding(context),
+              ),
+            if (kDebugMode)
+              IconButton(
+                icon: const Icon(Icons.grid_view_rounded, color: AppColors.neutral60),
+                tooltip: 'UI Hub',
+                onPressed: () => AppRouter.navigateToUiHub(context),
               ),
             Container(
               decoration: BoxDecoration(
